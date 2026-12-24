@@ -7,6 +7,8 @@
 ![Fabric API](https://img.shields.io/badge/Fabric%20API-0.92.13%2B-yellow)
 ![Version](https://img.shields.io/badge/version-0.4.1-gold)
 ![License](https://img.shields.io/badge/license-MIT-blue)
+[![Build](https://github.com/lai123434/brassheart/actions/workflows/build.yml/badge.svg)](https://github.com/lai123434/brassheart/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/lai123434/brassheart)](https://github.com/lai123434/brassheart/releases/latest)
 
 > 🎬 60 秒宣传片（实机录屏剪辑）：<https://aka.doubaocdn.com/s/u9gX8YbJIi>
 >
@@ -247,10 +249,10 @@
 ## 安装方式
 
 1. 安装 **Fabric Loader ≥ 0.15.0**（Minecraft **1.20.1**，Java 17）。
-2. 把 [Fabric API 0.92.13+1.20.1](https://modrinth.com/mod/fabric-api) 与 `brassheart-0.4.1.jar` 一并放入 `.minecraft/mods/`。
+2. 把 [Fabric API 0.92.13+1.20.1](https://modrinth.com/mod/fabric-api) 与 **`brassheart-0.4.1.jar`** 一并放入 `.minecraft/mods/`。
 3. 启动游戏，在创造物品栏「铜芯 Brassheart」页签中即可找到全部物品（生存模式按上方配方合成）。
 
-> 0.4.1 的构建产物：`build/libs/brassheart-0.4.1.jar`（约 345 KB）。推送后 GitHub Actions 会在 **Actions → Build → Artifacts** 自动构建最新 jar（见 [`.github/workflows/build.yml`](.github/workflows/build.yml)）。
+**下载**：前往 [**Releases**](https://github.com/lai123434/brassheart/releases/latest) 直接下载 `brassheart-0.4.1.jar`（约 345 KB）——推送 `v*` 标签时由 GitHub Actions 自动构建并附加到 Release。也可以在 [Actions → Build](https://github.com/lai123434/brassheart/actions/workflows/build.yml) 的 Artifacts（`brassheart-jar`）里取最新构建。
 
 ---
 
@@ -325,7 +327,7 @@ brassheart/
 ├── docs/
 │   ├── GAMEPLAY.md / CHANGELOG.md / TECHNICAL.md
 │   └── images/                     # README 实机截图
-└── .github/workflows/build.yml     # CI：生成资源 → gradle build → 上传 artifact
+└── .github/workflows/build.yml     # CI：gradle build → 上传 artifact；推送 v* 标签时自动发布 GitHub Release（附 jar）
 ```
 
 ---
