@@ -616,3 +616,12 @@ ew-chat-13\mc\fg.ps1`（ALT-tap 解锁 + BringWindowToTop + SetForegroundWindow�
 6. 副武器手感：火箭对空直飞 7 s 自爆略长（可考虑 4 s / 命中附近方块提前引信）；电磁网对 4.5 格外的怪无提示；给副武器加独立音效差异。
 7. 材质包：四叶草替代（三叶草 / 矮草变体）、工具 / 方块概念图并入可选包。
 8. 键位自检：进入世界时若 `secondary_fire` / `secondary_switch` 与原版快捷栏保存 / 读取冲突，聊天栏提示一次。
+
+### 16.9 发布（GitHub）
+- commit `738ea33`（v0.8.0: high-pressure condenser + secondary weapons (homing rocket / EMP net) + clockwork soldier variants + fire-steam synergy）；tag `v0.8.0`；Release：https://github.com/lai123434/brassheart/releases/tag/v0.8.0
+- CI：Build #11（main，738ea33）success、#12（v0.8.0 tag）success；Release 资产 `brassheart-0.8.0.jar` **558,103 B**，sha256 `21ad928b7f46b11eec6c8b9776c77931896ec52a5df80c9b62538fa522fc410d`，**145 条目**，`fabric.mod.json` version **0.8.0**，含 `SecondaryManager(.class / $Rocket / $NetField)`、`condenser.json / .png`、`clockwork_ballista.png`、`clockwork_captain.png`，全包无 `BH-DBG` 调试串（已下载 Release 资产逐项核对）。
+- 本地离线构建（vm，`gradle build --offline -q`）：`brassheart-0.8.0.jar` 557,474 B，sha256 `eab6744ee9ea28fb5ca7fdae68086ef145dbfe79116019ad0ec3c27cd742960f`，aka https://aka.doubaocdn.com/s/7WH9aHsFMI —— 实机验证时 `mods\Brassheart-0.8.0-fabric-1.20.1.jar` 用的是**调试版**（558,125 B，含 3 条 `[BH-DBG]`；重打干净版后即上面这个 7WH9aHsFMI）；**下次启动请用 Release 资产或 7WH9aHsFMI 覆盖**，并把 `options.txt` 的 `key_key.brassheart.secondary_fire` 从 `h` 改回 `c`（或删掉 brassheart 两行重新生成默认键）。
+- 文档：README / CHANGELOG / GAMEPLAY / TECHNICAL / ROADMAP（§16）五份全部更新（与代码同一 commit `738ea33`）；`docs/images/screenshots/23..29_v08_*.jpg` 七张实机图（1199×673）。
+- aka 预览：17 机甲形态图鉴（5 形态）https://aka.doubaocdn.com/s/uhOM5D6PzA ；22 高压冷凝器 https://aka.doubaocdn.com/s/VYmVY44PfG ；23 机兵变体贴图 https://aka.doubaocdn.com/s/HbHzOU0vJu 。
+- aka 实机：23 冷凝器 HUD cxoCbIkcOL / 24 电磁网展开 LuSTriK4jT / 25 电磁网高亮 LTqhK637LT / 26 火箭出膛 Sb4yd7XJpk / 27 火箭命中 4KcRgK9gyo / 28 点燃 UdcVbapVgc / 29 火中机兵 V4ppVFv9vV 。
+- 踩坑：`github.com` 推送走 gh-proxy（同 v0.7）；`api.github.com` 直连可查 run / release、Release 资产经 gh-proxy 下载可通。CI 构建 jar（558,103 B）与本地 jar（557,474 B）差 629 B，条目数 / 类 / 资源逐项一致，属打包差异。
