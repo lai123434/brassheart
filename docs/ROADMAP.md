@@ -530,3 +530,11 @@ ew-chat-13\mcg.ps1`（ALT-tap 解锁 + BringWindowToTop + SetForegroundWindow�
 - 轨道滑行五态状态机（评审遗留 ⑧）。
 - 材质包：四叶草替代（三叶草/矮草变体）、工具 / 方块概念图并入可选包。
 - 更多机械怪变体（远程弩炮机兵 / 精英型）与机兵音效细化。
+
+
+### 15.8 发布（GitHub）
+- commit `38484c7`（v0.7.0: Clockwork Soldier mob + supply stations (pressure tank / coal feeder / repair station) + loot & fixes）；tag `v0.7.0`；Release：https://github.com/lai123434/brassheart/releases/tag/v0.7.0
+- CI：Build #8（main）success、#9（v0.7.0 tag）success；Release 资产 `brassheart-0.7.0.jar` **505,775 B**（sha256 43ef2470b8607a51…，135 条目，`fabric.mod.json` version 0.7.0，含 ClockworkSoldierEntity / SupplyStationBlockEntity / clockwork_soldier.png）。
+- 文档：README / CHANGELOG / GAMEPLAY / TECHNICAL / ROADMAP 全部更新；`docs/images/screenshots/13..22_v07_*.jpg` 十张实机图。
+- aka：预览 20（新物品与新方块）https://aka.doubaocdn.com/s/VWwwnqXjJN ；预览 21（发条机兵贴图）https://aka.doubaocdn.com/s/iX628UvdEJ ；实机 13 pUa4fuQpDq / 14 Zz3wtRyDRf / 15 HV0hHzOyYj / 16 510YAJ5Hwk / 17 xBH4TxRmyw / 18 TV266W2JvA / 19 JV7BBlcWbU / 20 JHQlQw9jDX / 21 aTUplOZoPU / 22 dlE4sq5yUg 。
+- 踩坑：推送时 `github.com` 被 DNS 解析到 `57.155.223.240`（Connection reset）→ 走 **gh-proxy** 推送：`git push https://gh-proxy.com/https://github.com/lai123434/brassheart.git main v0.7.0`（先 `git credential fill`（github.com）拿到凭据，再 `git credential approve` 登记给 gh-proxy.com；`.gitconfig` 里本来就有 `credential "https://gh-proxy.com" provider=generic`）。api.github.com 与 gh-proxy 下载均正常。
