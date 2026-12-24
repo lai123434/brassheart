@@ -1,6 +1,6 @@
 # 技术说明 · Technical Notes
 
-> 面向想读代码 / 二次开发的读者。对应版本 **v0.6.0**，Fabric 1.20.1 + Yarn 映射。
+> 面向想读代码 / 二次开发的读者。对应版本 **v0.7.0**，Fabric 1.20.1 + Yarn 映射。
 
 ---
 
@@ -34,6 +34,8 @@
                     │ ArenaBuilder（黄铜决斗场生成器，33×33）                                   │
                     │ 新手引导：onJoin → 新手礼包 + sendStarterGuide（每存档一次）              │
                     │ MechData → 玩家 NBT 附件 brassheart:mech（fabric-data-attachment-api-v1）│
+                    │ station/SupplyStation*（v0.7 三站方块 + 方块实体：ticker 补气 / 输气 / 维修）│
+                    │ entity/ClockworkSoldierEntity（v0.7 发条机兵，HostileEntity → Monster）   │
                     └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -47,8 +49,13 @@
 | `mech/MechManager.java` | 状态机、技能（含 RK 大炮 `firePulseBlast`）、资源 tick、伤害拦截、维修、升级、新手引导 |
 | `arena/ArenaBuilder.java` | 黄铜决斗场生成器：33×33 地板 / 3 格围墙 / 四面大门 / 四角灯塔 / 清空上方 12 格（v0.5） |
 | `mech/ModNetworking.java` | `action` 与 `sync` 两个通道的协议编解码 |
-| `registry/ModItems.java` | 10 个物品（含 `MechCoreItem`、`UpgradeItem`、`ArenaBlueprintItem` 内部类） |
-| `registry/ModBlocks.java` | 黄铜块、蒸汽雷方块与方块实体类型 |
+| `registry/ModItems.java` | 13 个物品 + 刷怪蛋（含 `MechCoreItem`、`UpgradeItem`、`ArenaBlueprintItem`、`MaterialItem` 内部类；v0.7 新增锅炉核心 / 蓝宝石碎片 / 发条机兵刷怪蛋） |
+| `registry/ModBlocks.java` | 黄铜块、蒸汽雷、**后勤三件套**（`PRESSURE_TANK` / `COAL_FEEDER` / `REPAIR_STATION`，`SupplyStationBlock`）与方块实体类型（`STATION_ENTITY` = `brassheart:supply_station`，三站共用） |
+| `registry/ModEntities.java` | v0.7：`brassheart:clockwork_soldier` 实体类型注册、属性绑定、`SpawnRestriction`（`ON_GROUND` + `MOTION_BLOCKING_NO_LEAVES` + `canSpawnInDark`）、`BiomeModifications.addSpawn`（主世界怪物群，权重 10、1–2 只） |
+| `entity/ClockworkSoldierEntity.java` | v0.7 发条机兵：`extends HostileEntity`（原版即实现 `Monster`）；属性 28 HP / 0.25 速 / 5 攻 / 4 甲 / 28 跟随 / 8 经验；goals（Swim / MeleeAttack 1.0 / Wander 0.85 / LookAtPlayer / LookAround / Revenge / ActiveTarget）；每 14 tick 烟囱 SMOKE + 偶 FLAME；受击 ELECTRIC_SPARK |
+| `station/StationKind.java` | v0.7 三站枚举：`PRESSURE_TANK(400)` / `COAL_FEEDER(600)` / `REPAIR_STATION(200)`，提供 `nameKey()` / `tooltipKey(line)` |
+| `station/SupplyStationBlock.java` | v0.7 三站共用方块（`BlockEntityProvider`）：`onUse` → `be.onUse(sp, stack)`、比较器输出、3 行 tooltip、服务端 ticker |
+| `station/SupplyStationBlockEntity.java` | v0.7 三站共用方块实体：`Amount`（float）+ `Kind`；`tickTank` / `tickFeeder` / `tickRepair`；`findMech` / `findRepairTarget` / `findTank` |
 | `registry/ModEffects.java` | `mech_mode`、`anchored` 两个状态效果（仅用于渲染/判定） |
 | `registry/ModItemGroups.java` | 创造模式物品栏页签「铜芯 Brassheart」 |
 | `trap/SmokeBombItem.java` | 烟雾弹投掷逻辑（射线找落点，最远 12 格） |
@@ -59,6 +66,8 @@
 | `client/MechHud.java` | HUD 渲染：型号标题行 + 三条资源 + 状态行 + 升级标记 + 带标签的进度条（蓄力 / 脉冲冷却 / 护盾） |
 | `client/MechFeatureRenderer.java` | 玩家外甲层：第一遍 cutout + 第二遍 EYES 发光层；锚定姿态变换 |
 | `client/MechModel.java` | **自动生成**的 153-cuboid 模型定义（`TexturedModelData`） |
+| `client/ClockworkSoldierModel.java` | v0.7 **自动生成**的发条机兵 51-cuboid 模型（head / body / right_arm / left_arm / right_leg / left_leg；`setAngles` 走路摆臂 + 右手锤击） |
+| `client/ClockworkSoldierRenderer.java` | v0.7 发条机兵渲染器：贴图 `textures/entity/clockwork_soldier.png`、影子 0.45 |
 
 ## 3. 关键实现点
 
@@ -142,6 +151,39 @@
 - `tryEnterMech`：若 `!d.getBoolean("guide_mech")` → 置 true 并发送 3 条 `mech_guide.1..3`。
 - 两个标记都在玩家 NBT 附件里，按存档各一次；老存档升级后第一次进入也会收到礼包。
 
+### 3.11 发条机兵（v0.7，`entity/ClockworkSoldierEntity` + `tools/gen_mob_clockwork.py`）
+
+- **注册**：`ModEntities.CLOCKWORK_SOLDIER`（`EntityType.Builder.create(..., SpawnGroup.MONSTER).setDimensions(0.8F, 1.95F).maxTrackingRange(64)`）；`BrassheartMod` 启动时调用 `ModEntities.register()`；客户端 `BrassheartClient` 里 `EntityRendererRegistry.register` 挂 `ClockworkSoldierRenderer`。
+- **自然生成**：`BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld(), SpawnGroup.MONSTER, CLOCKWORK_SOLDIER, 10, 1, 2)` —— 主世界所有群系、怪物群权重 10、1–2 只一组；`SpawnRestriction.register(..., ON_GROUND, MOTION_BLOCKING_NO_LEAVES, HostileEntity::canSpawnInDark)`。
+- **形态**：继承 `HostileEntity` —— 在 Yarn 1.20.1 里 `HostileEntity extends PathAwareEntity implements Monster`，所以 `instanceof Monster` 判定（烟雾云 `SmokeCloudState`、蒸汽雷 `SteamMineBlockEntity`、过热喷汽 `MechManager`）**对它全部生效**；无需额外 Mixin 或接口声明。
+- **AI goals**（`initGoals`）：`SwimGoal`、`MeleeAttackGoal(this, 1.0, true)`、`WanderAroundFarGoal(0.85)`、`LookAtEntityGoal(player, 8)`、`LookAroundGoal`、`RevengeGoal`、`ActiveTargetGoal<PlayerEntity>`。
+- **外观**：`gen_mob_clockwork.py` 一份数据产出 `ClockworkSoldierModel.java`（51 cuboid = 头盔 / 躯干 / 双臂 / 双腿，`textureScale 0.25`，与机甲同一套盒式 UV 技巧）+ `clockwork_soldier.png`（128×128：黄铜盔甲、青蓝发光眼与胸核）+ 预览 PNG。
+- **粒子 / 音效**：`tick()` 每 14 tick 在背后烟囱位置 `spawnParticles(SMOKE, …)`，偶发 `FLAME`；受击 `ELECTRIC_SPARK` + `ANVIL_LAND`；命中 `CLOUD` + `IRON_GOLEM_ATTACK`；环境音 `IRON_GOLEM_HURT/DEATH`、步伐 `BLOCK_METAL_STEP`。
+- **掉落**（`loot_tables/entities/clockwork_soldier.json`）：pool1 `brassheart:gear` 1–2（必掉）；pool2 `brassheart:boiler_core` ×1（`random_chance 0.5`）；pool3 `brassheart:sapphire_shard` 1–2（`random_chance 0.4`）。
+
+### 3.12 后勤三件套（v0.7，`station/SupplyStationBlock` + `SupplyStationBlockEntity` + `StationKind`）
+
+三个方块共用一个方块类、一个方块实体类与一个 `BlockEntityType`（`brassheart:supply_station`）；`kind` 由所属方块（`SupplyStationBlock.kind()`）决定并在构造时缓存；NBT 只存 `Kind`（string）与 `Amount`（float）。`getTicker` 只在服务端运行 `be.serverTick(world, pos)`，用 `world.getTime() % FEED_INTERVAL` / `% REPAIR_INTERVAL` 分频以减少实体扫描。
+
+| 类型 | 容量 | 周期 | 行为 |
+|---|---|---|---|
+| `PRESSURE_TANK` | 400 | 每 5 tick | `tickTank`：`findMech(sw, pos, true)` 找 **6 格内**（`STATION_RANGE`，平方距离）最近、在机甲形态、耐久 > 0、气压未满的玩家 → 转移 `min(FEED_PER_INTERVAL, amount, 缺额)` 气压（`FEED_PER_INTERVAL = FUEL_BURN_RATE × 5 = 2.0`），`ModNetworking.sendSync` 同步 HUD；每 20 tick 在罐顶 `CLOUD` 粒子 |
+| `COAL_FEEDER` | 600 | 每 5 tick | `tickFeeder`：先 `findTank`（`BlockPos.iterate(pos±(4,2,4))` 内最近未满的 `PRESSURE_TANK`）→ 把 2.0 燃料转进罐；找不到罐（或已满）→ 退化为直接给 6 格内机甲补压（同 `tickTank` 逻辑） |
+| `REPAIR_STATION` | 200 | 每 10 tick | `tickRepair`：`amount ≥ 1` 时 `findRepairTarget`（6 格内最近、`durability < maxDurability` 的玩家，**不要求**在机甲里）→ `durability + 1`、`amount − 1`；`ELECTRIC_SPARK` 粒子；每 40 tick 播 `ENTITY_IRON_GOLEM_REPAIR` |
+
+- **投料** `onUse(ServerPlayerEntity, ItemStack)`：储气罐 / 添煤器用 `fuelValue(stack)`（煤 40 / 木炭 32 / 暗铜燃料块 120），维修工位用铜锭（`REPAIR_POINT_COPPER = 10`）/ 黄铜锭（`REPAIR_POINT_BRASS = 15`）；非创造模式才 `stack.decrement(1)`；投入量 = `min(热值, 容量 − 当前)`，动作栏 `sendMessage(..., true)` 显示结果，外加音效；其它物品右键只显示当前储量。
+- **比较器**：`hasComparatorOutput = true`，`getComparatorOutput = floor(15 × amount / capacity)`（夹在 0..15）。
+- **自带掉落**：`loot_tables/blocks/{pressure_tank,coal_feeder,repair_station}.json`（`survives_explosion` 自掉）。
+- **配方**：`pressure_tank` ` B /BGB/ B `（B 黄铜锭，G 锅炉核心）；`coal_feeder` ` C /BGB/B B`（C 铜锭，G 铜齿轮）；`repair_station` `B B/IGI/BBB`（I 铁锭）；`sapphire_from_shards`（4 蓝宝石碎片无序 → 蓝宝石）。
+
+### 3.13 v0.7 优化 / 修复点
+
+1. `MechManager.findFireSpot`：火点上方判定由 `aboveState.isAir()` 放宽为 `aboveState.isAir() || aboveState.isReplaceable()` —— 草丛、蕨、藤蔓、雪层等可替换方块不再拦住火环。
+2. `MechManager.burnFuel` 重写：先查主手 `getMainHandStack()`，没有可烧燃料再查副手 `getOffHandStack()`；`fuelValueOf(ItemStack)` 统一查热值；提示用的物品名先 `getName().copy()` 再 `decrement(1)`（原来的 `getName()` 返回的是随堆叠数量变化的实时文本，减到 0 后渲染成 `Air`）。
+3. `MechManager.onJoin`：若 `durability ≤ 0`，补一次 `clearModifiers()` + 清除残留状态效果（防止上次退出时卡着修饰符 / 效果）。
+4. `sendStarterGuide` 追加 `msg.brassheart.guide.5`（发条机兵 + 后勤三件套提示）；`zh_cn.json` / `en_us.json` 各 129 键。
+5. `MechBalance` 新增 `STATION_RANGE = 6.0`、`REPAIR_POINT_COPPER = 10`、`REPAIR_POINT_BRASS = 15`。
+
 ## 4. 构建与资源生成
 
 ```bash
@@ -156,8 +198,9 @@ python tools/gen_assets.py     # gen_textures.py → gen_mech_model.py
 ```
 
 - 仓库已提交贴图与模型图集（`mech.png` / `mech_glow.png`）及 `MechModel.java`；`tools/` 下的生成器可确定性复现它们（逐字节一致）。
-- `gen_textures.py` 输出：10 个物品贴图（64×64，v0.5 新增 `arena_blueprint.png`）、`brass_block.png` 与 `steam_mine.png`（32×32）、两个状态效果图标（18×18）。
+- `gen_textures.py` 输出：13 个物品贴图（64×64，v0.5 新增 `arena_blueprint.png`，v0.7 新增 `boiler_core.png` / `sapphire_shard.png`）、方块贴图（32×32：`brass_block.png`、`steam_mine.png`，v0.7 新增 `pressure_tank.png` / `coal_feeder.png` / `repair_station.png`）、两个状态效果图标（18×18）。
 - `gen_mech_model.py` 输出：`mech.png`、`mech_glow.png`、`MechModel.java`（153 cuboid），以及 `deliverables/previews/` 下的四视图 / 四形态图鉴（仓库外）。
+- `gen_mob_clockwork.py`（v0.7）输出：`ClockworkSoldierModel.java`（51 cuboid）、`clockwork_soldier.png`（128×128，`assets/brassheart/textures/entity/`）与预览 `deliverables/previews/21_brassheart_v0.7_发条机兵贴图.png`。
 - 材质包工程独立于模组：`resourcepack-nebula-cream/tools/{gen_leaves_v4.py, gen_steam_overworld_v4.py, gen_pack_v2.py, build_packs_v30.py}`（不在本仓库）。
 - CI：[`.github/workflows/build.yml`](../.github/workflows/build.yml) 在 push / PR 时自动 `gradle build` 并上传 `build/libs/*.jar` 为 artifact；推送 `v*` 标签时 `release` job 用 `softprops/action-gh-release` 发布 Release。
 
@@ -166,6 +209,8 @@ python tools/gen_assets.py     # gen_textures.py → gen_mech_model.py
 - 第一人称隐藏自身外甲（`MechFeatureRenderer` 对本地玩家第一人称直接 return）。
 - `MechModel` 使用 `TexturedModelData` 而非 `EntityModel` 的官方分层装备管线，玩家皮肤仍会被渲染器绘制在机甲内部（被外甲完全遮住）。
 - 暂时没有 Mixin；如果将来要拦"护盾反弹弹射物"或"轨道滑行"，再评估 Mixin 方案。
-- 烟雾判定只认 `Monster`；可配置化（白名单/标签）留给后续版本。
+- 烟雾判定只认 `Monster`；可配置化（白名单/标签）留给后续版本。（发条机兵继承 `HostileEntity`，原版 `HostileEntity implements Monster`，因此天然被烟雾 / 蒸汽雷 / 过热喷汽识别。）
 - RK 大炮的爆炸与火环完全走原版 `createExplosion(TNT)` + `AbstractFireBlock.getState`，因此在 `mobGriefing false` 时不破坏方块、`doFireTick false` 时火不灭；没有做"仅玩家自己可破坏"的领地保护钩子。
+- 后勤三件套只读写本模组 `MechData`（玩家 NBT `brassheart:mech`），不暴露 API 给其它模组的能量 / 机器；`findMech` 只匹配在机甲形态（`mech=true`）且耐久 > 0 的玩家（维修工位例外：待机机体也能修）。
+- 发条机兵 AI 使用原版 goals；无自定义寻路、无远程攻击、无群组战术。刷怪权重 10 是全群系统一的，可通过数据包 / 其它模组调整。
 - 配套材质包 NebulaCream 3.0.1（仓库外）为 10 种树叶加了无 `tintindex` 的 `cube_all` 模型：这是为了绕开"群系染色把贴图染成橄榄褐"与"Sodium 内置 `fabric` 包灰白叶贴图覆盖用户包"两处问题；副作用是该材质包下树叶不再随群系变色（暖温带 / 沼泽同色）。

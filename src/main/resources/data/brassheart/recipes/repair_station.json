@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B B",
+    "IGI",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "brassheart:brass_ingot"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "brassheart:gear"
+    }
+  },
+  "result": {
+    "item": "brassheart:repair_station",
+    "count": 1
+  }
+}

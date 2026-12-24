@@ -1,11 +1,11 @@
 # 铜芯 · Brassheart
 
-**《铜芯》Brassheart** 是一个《Minecraft》**Fabric 1.20.1** 蒸汽朋克风格的 **锚定机甲** 模组：右键机甲核心，玩家原地化身一尊暗铜黄铜重甲人形机甲——机动时笨重但能扛，按 **V** 下锚变成炮台，用蒸汽霰弹、**RK 大炮**（蓄力炮弹命中后爆炸炸方块 + 一圈火焰 + 点燃）、蒸汽护盾、液压拳、烟雾弹与蒸汽雷打一场"气压—温度—耐久"三线管理的阵地战。还有「黄铜决斗场蓝图」一键生成 33×33 机甲决斗场。
+**《铜芯》Brassheart** 是一个《Minecraft》**Fabric 1.20.1** 蒸汽朋克风格的 **锚定机甲** 模组：右键机甲核心，玩家原地化身一尊暗铜黄铜重甲人形机甲——机动时笨重但能扛，按 **V** 下锚变成炮台，用蒸汽霰弹、**RK 大炮**（蓄力炮弹命中后爆炸炸方块 + 一圈火焰 + 点燃）、蒸汽护盾、液压拳、烟雾弹与蒸汽雷打一场"气压—温度—耐久"三线管理的阵地战。还有「黄铜决斗场蓝图」一键生成 33×33 机甲决斗场。v0.7 起，**夜晚会有发条机兵来袭**——掉铜齿轮、锅炉核心与蓝宝石碎片；再用**储气罐 · 添煤器 · 维修工位**三件套后勤站自动补气、自动修甲。
 
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1-brightgreen)
 ![Fabric](https://img.shields.io/badge/Fabric%20Loader-0.16.14%2B-orange)
 ![Fabric API](https://img.shields.io/badge/Fabric%20API-0.92.13%2B-yellow)
-![Version](https://img.shields.io/badge/version-0.6.0-gold)
+![Version](https://img.shields.io/badge/version-0.7.0-gold)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 [![Build](https://github.com/lai123434/brassheart/actions/workflows/build.yml/badge.svg)](https://github.com/lai123434/brassheart/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/lai123434/brassheart)](https://github.com/lai123434/brassheart/releases/latest)
@@ -36,7 +36,19 @@
 | **153-cuboid 机甲（F5 正面）** | **蒸汽奇幻森林（树叶 / 藤蔓 / 草方块）** |
 | ![机甲正面](docs/images/screenshots/03_mech_front.jpg) | ![森林](docs/images/screenshots/01_forest_clean.jpg) |
 
-> 更多实机图在 [`docs/images/screenshots/`](docs/images/screenshots/)；策划案概念图 37 张（工具 / 植被 / 方块 / 机甲四视图 / HUD 面板）在 [`docs/images/concept/`](docs/images/concept/)。
+**v0.7.0 实机截图（发条机兵 + 后勤三件套，Windows 实机）**
+
+| 后勤三件套：维修工位 / 添煤器 / 储气罐 | 添煤器投煤 → 6 秒内自动把气输进储气罐 |
+|---|---|
+| ![后勤三件套](docs/images/screenshots/13_v07_supply_stations.jpg) | ![添煤器投煤](docs/images/screenshots/15_v07_feeder_feed.jpg) |
+| **维修工位投铜锭 → +10 维修点，自动修机甲** | **被打到 120/125 → 维修工位自动修回 125/125** |
+| ![维修工位投料](docs/images/screenshots/16_v07_repair_station.jpg) | ![自动维修](docs/images/screenshots/17_v07_repair_heal.jpg) |
+| **发条机兵（近景：黄铜盔甲 + 青蓝发光眼 / 胸核）** | **生存模式下被机兵贴身攻击（每击 −10 耐久）** |
+| ![发条机兵近景](docs/images/screenshots/20_v07_clockwork_closeup.jpg) | ![机兵攻击](docs/images/screenshots/21_v07_clockwork_attack.jpg) |
+| **两只发条机兵** | **新物品一览（快捷栏）：刷怪蛋 / 锅炉核心 / 蓝宝石碎片 / 三站 / 铜齿轮 / 蓝宝石 / 黄铜锭** |
+| ![两只机兵](docs/images/screenshots/19_v07_clockwork_soldiers.jpg) | ![新物品](docs/images/screenshots/18_v07_items_hotbar.jpg) |
+
+> 更多实机图在 [`docs/images/screenshots/`](docs/images/screenshots/)（v0.6 十二张 + v0.7 新增十张）；策划案概念图 37 张（工具 / 植被 / 方块 / 机甲四视图 / HUD 面板）在 [`docs/images/concept/`](docs/images/concept/)。
 
 **策划案概念图精选（原 Word 共 37 张全部收入 `docs/images/concept/`）**
 
@@ -56,6 +68,7 @@
 - [技能与数值](#技能与数值)
 - [升级](#升级)
 - [陷阱与联动](#陷阱与联动)
+- [后勤三件套（储气罐 · 添煤器 · 维修工位）](#后勤三件套储气罐--添煤器--维修工位)
 - [黄铜决斗场蓝图](#黄铜决斗场蓝图)
 - [推荐连招](#推荐连招)
 - [HUD 说明](#hud-说明)
@@ -81,6 +94,8 @@
 - **新手引导（v0.5）**：每个存档第一次进入送**新手礼包**（机甲核心 ×1、暗铜燃料块 ×2、铜锭 ×4）并弹出标题 + 4 条图文提示；首次上机甲再给 3 条操作提示。
 - **陷阱联动**：**蒸汽雷**落地 1 秒后武装，2.2 格触发、4 格 9 伤；**烟雾弹**制造 8 秒浓烟（烟内怪物失明 + 缓慢 II），**在烟里引爆的蒸汽雷**范围 5.5 格、伤害 13。
 - **高密度机甲模型（v0.6）**：**153 个 cuboid**、7 个部件、1024×1024 手绘图集（4 texel/单位）+ 独立加色发光层——眼罩、胸口宝石、炉栅、压力表、烟囱余烬、腿灯在夜里全部自发光；按策划案概念图补了头顶蒸汽哨阀、后脑冷却管、腰腹发光槽、背部外露传动齿轮、前臂发光导管、大拳套等细节。
+- **发条机兵 · 专属机械怪（v0.7）**：主世界夜晚 / 黑暗处自然生成（权重 10、1–2 只一组），生命 28、攻击 5、护甲 4，会主动贴身近战；黄铜盔甲 + 青蓝发光眼与胸核，烟囱冒烟、受击溅电火花。掉落：**铜齿轮 1–2（必掉）**、**锅炉核心（50%）**、**蓝宝石碎片 1–2（40%）**——4 个碎片合成 1 颗蓝宝石，蓝宝石从此可以纯生存获得。另有**发条机兵刷怪蛋**。它继承 `HostileEntity`（原版 `Monster` 接口），烟雾弹、蒸汽雷、过热喷汽对它一样生效。
+- **后勤三件套（v0.7）**：**储气罐**（存 400 气压，6 格内的机甲每 0.25 秒自动补 2.0 气压）、**添煤器**（存 600 燃料，先灌 5 格内的储气罐，没罐就直接喂机甲）、**维修工位**（存 200 维修点，铜锭 +10 / 黄铜锭 +15，每 0.5 秒给 6 格内受损机体 +1 耐久，待机 / 损毁机体也能修）。三站都有比较器输出、破坏自掉。
 - **全中文 / 英文双语本地化**，HUD、聊天提示、按键说明全部 `zh_cn` + `en_us`。
 - **配套材质包 NebulaCream 3.0.1**（可选）：蒸汽朋克奇幻版把树叶换成密叶 + 黄铜齿轮环 + 铜线叶脉 + 青蓝晶石 / 橙金火星，草方块、矮草、蕨、藤蔓、仙人掌、小麦、蘑菇一起重绘——见[配套材质包](#配套材质包-nebulacream-301)。
 
@@ -94,6 +109,7 @@
 4. 走到空地按 **V** 下锚 → **左键**开蒸汽霰弹炮；**长按 R** 蓄力放 **RK 大炮**——炮弹命中处会爆炸炸方块，并在周围烧起一圈火；温度过高按 **Z** 泄压。
 5. 按 **V** 收锚恢复步行；按 **G** 或**再右键手里的机甲核心**下机甲。被打到耐久 0 会**解体弹射**（获得一段抗性保护）。手持铜锭 / 黄铜锭按 **潜行 + 右键**即可维修（铜 +10 / 黄铜 +15）。
 6. 想找个地方开打？合成或拿一个**黄铜决斗场蓝图**（黄铜锭×2 + 纸×2 + 铜齿轮），站在平地上**右键**——33×33 机甲决斗场拔地而起。
+7. **建个补给点（v0.7）**：合成**储气罐**（黄铜锭×4 + 锅炉核心；锅炉核心打夜晚的发条机兵掉）右键塞煤，6 格内的机甲会自动从罐里抽气；旁边放一台**添煤器**投煤，把罐子自动灌满；再放一台**维修工位**投铜锭 / 黄铜锭，机甲掉耐久就自动修。
 
 ---
 
@@ -114,6 +130,9 @@
 | 右键（黄铜决斗场蓝图） | 以脚下为中心生成 33×33 决斗场 | 会覆盖范围内地形与建筑，请在空地使用（上方需留 22 格空间） |
 | 右键（烟雾弹） | 向视线方向投掷烟幕 | 最远 12 格，半径 4.5 格、持续 8 秒 |
 | 右键（蒸汽雷） | 放置蒸汽雷 | 1 秒引信，2.2 格内有敌对生物即引爆 |
+| 右键（储气罐 / 添煤器） | 投煤 / 木炭 / 暗铜燃料块储气 | 空手或其它物品右键 = 动作栏查看当前储量（v0.7） |
+| 右键（维修工位） | 投铜锭（+10 点）/ 黄铜锭（+15 点） | 空手右键 = 查看维修点（v0.7） |
+| 右键（发条机兵刷怪蛋） | 召唤一只发条机兵 | 创造页签 / `/give` 获取（v0.7） |
 
 > 键位可在「选项 → 控制 → 按键绑定 → 铜芯 Brassheart」中修改。默认键避开了原版占用（X/C 是原版"读取/保存快捷栏"）。
 
@@ -136,6 +155,12 @@
 | 蒸汽雷 | `brassheart:steam_mine` | 放置型方块陷阱（发光亮度 4） |
 | 黄铜决斗场蓝图 | `brassheart:arena_blueprint` | 右键一键生成 33×33 黄铜决斗场（4 个/组，稀有品质） |
 | 黄铜块 | `brassheart:brass_block` | 9 黄铜锭 ↔ 1 黄铜块 的储存方块 |
+| 锅炉核心 | `brassheart:boiler_core` | 稀有材料（v0.7）；发条机兵掉落（50%）；储气罐核心件 |
+| 蓝宝石碎片 | `brassheart:sapphire_shard` | 发条机兵掉落（40%，1–2 个）；4 个 → 1 颗蓝宝石 |
+| 发条机兵刷怪蛋 | `brassheart:clockwork_soldier_spawn_egg` | 右键召唤一只发条机兵（v0.7） |
+| 储气罐 | `brassheart:pressure_tank` | 方块 · 存 400 气压 · 6 格内自动给机甲补气（v0.7） |
+| 添煤器 | `brassheart:coal_feeder` | 方块 · 存 600 燃料 · 自动灌 5 格内储气罐 / 直接喂机甲（v0.7） |
+| 维修工位 | `brassheart:repair_station` | 方块 · 存 200 维修点 · 每 0.5 秒给 6 格内机体 +1 耐久（v0.7） |
 
 ### 合成配方
 
@@ -185,6 +210,15 @@
    │   │ B │   │
    └───┴───┴───┘
 黄铜块  brass_block：9 个黄铜锭铺满 3×3 → 1 个；1 个黄铜块 → 9 个黄铜锭
+蓝宝石  sapphire：4 个蓝宝石碎片（无序）→ 1 颗（v0.7）
+储气罐  pressure_tank                  添煤器  coal_feeder               维修工位  repair_station
+   ┌───┬───┬───┐                        ┌───┬───┬───┐                      ┌───┬───┬───┐
+   │   │ B │   │      B = 黄铜锭        │   │ C │   │      C = 铜锭        │ B │   │ B │      B = 黄铜锭
+   ├───┼───┼───┤      G = 锅炉核心      ├───┼───┼───┤      B = 黄铜锭      ├───┼───┼───┤      I = 铁锭
+   │ B │ G │ B │   → 1 个                │ B │ G │ B │      G = 铜齿轮      │ I │ G │ I │      G = 铜齿轮
+   ├───┼───┼───┤                        ├───┼───┼───┤   → 1 个             ├───┼───┼───┤   → 1 个
+   │   │ B │   │                        │ B │   │ B │                      │ B │ B │ B │
+   └───┴───┴───┘                        └───┴───┴───┘                      └───┴───┴───┘
 ```
 
 ---
@@ -204,6 +238,8 @@
 | 煤炭 | +40 |
 | 木炭 | +32 |
 | 暗铜燃料块 | +120 |
+
+> v0.7：站在**储气罐** 6 格内，机甲气压不满时每 0.25 秒自动从罐里补 2.0 气压（= 0.4/tick，与背包自动烧煤同速）；**添煤器**能把煤自动烧进 5 格内的储气罐。
 
 **过热**：温度到达 100 → 武器锁闭、每 tick −0.02 耐久、每 0.5 秒对 3.5 格内敌对生物喷汽 2 点魔法伤害；温度降到 40 以下自动解除。**按 Z 泄压**可以立即开始降温（1.25/tick，最长 5 秒，期间武器锁定并触发一次蒸汽爆发）。
 
@@ -260,6 +296,23 @@
 - **蒸汽雷**：放下后 1 秒引信武装（火花粒子 + 拉杆声），武装后每 0.5 秒闪一次电火花；半径 2.2 格内出现敌对生物即引爆。爆炸对半径内非玩家、非已驯服生物造成伤害并附带水平击退 + 抬升。
 - **烟雾弹**：右键朝视线方向投出（最远 12 格），生成 **半径 4.5 格、持续 8 秒** 的浓烟（数据存于世界存档 `data/brassheart_smoke_clouds.dat`，不依赖实体、退出重进依然计时）。每 0.5 秒对烟内 `Monster` 施加 **失明 3.5 秒 + 缓慢 II 2.5 秒**。
 - **联动**：在烟雾内引爆的蒸汽雷，爆炸半径 4.0 → **5.5 格**、伤害 9 → **13**。先丢烟、再放雷、把怪引进烟里，是清场性价比最高的组合。
+
+---
+
+## 后勤三件套（储气罐 · 添煤器 · 维修工位）
+
+v0.7 加入的三座后勤方块，摆在机甲旁边就能把「烧煤 / 补气 / 修耐久」全部自动化。三站**共用方块实体**与同一套规则：
+
+| 方块 | 容量 | 投料（右键） | 自动工作 |
+|---|---|---|---|
+| **储气罐** `pressure_tank` | 400 气压 | 煤 +40 · 木炭 +32 · 暗铜燃料块 +120 · 其它物品 = 查看储量 | 每 5 tick（0.25 s）给 **6 格内**最近的气压未满机甲 **+2.0 气压**（= 0.4/tick）；喷 CLOUD 粒子 |
+| **添煤器** `coal_feeder` | 600 燃料 | 同上 | 每 5 tick 先把 2.0 燃料烧给 **5 格内**（±4 / ±2 / ±4）最近的未满储气罐；没有罐或罐满了 → 直接喂 **6 格内**的机甲锅炉 |
+| **维修工位** `repair_station` | 200 维修点 | 铜锭 +10 点 · 黄铜锭 +15 点 · 其它物品 = 查看点数 | 每 10 tick（0.5 s）花 1 点给 **6 格内**最近耐久未满的机体 **+1 耐久**（下机甲后的待机机体、耐久 0 的损毁机体都能修）；ELECTRIC_SPARK 粒子 + 铁傀儡修复音 |
+
+- **比较器输出**：三站都按 `amount / capacity` 映射 0–15 红石信号；**破坏自掉**方块本体（不吞存储）。
+- **动作栏提示**：投料成功显示如「储气罐：煤炭 充入 +40 气压（40 / 400）」「添煤器：煤炭 投煤 +40（40 / 600）」「维修工位：+10 维修点（10 / 200）」；满仓 / 空仓时提示对应状态。
+- **只服务本模组机甲**（读玩家 NBT `brassheart:mech`），不与其他模组的能量 / 机器互通；作用半径 `STATION_RANGE = 6.0` 格（按方块中心算）。
+- 典型摆法：储气罐与添煤器相邻（≤5 格），机甲站在任意一台 6 格内。实机图：[三件套](docs/images/screenshots/13_v07_supply_stations.jpg)、[储气罐投煤](docs/images/screenshots/14_v07_tank_feed.jpg)、[添煤器输气](docs/images/screenshots/15_v07_feeder_feed.jpg)、[维修工位](docs/images/screenshots/16_v07_repair_station.jpg)、[自动维修](docs/images/screenshots/17_v07_repair_heal.jpg)。
 
 ---
 
@@ -325,10 +378,10 @@
 ## 安装方式
 
 1. 安装 **Fabric Loader ≥ 0.15.0**（Minecraft **1.20.1**，Java 17）。
-2. 把 [Fabric API 0.92.13+1.20.1](https://modrinth.com/mod/fabric-api) 与 **`brassheart-0.6.0.jar`** 一并放入 `.minecraft/mods/`。
+2. 把 [Fabric API 0.92.13+1.20.1](https://modrinth.com/mod/fabric-api) 与 **`brassheart-0.7.0.jar`** 一并放入 `.minecraft/mods/`。
 3. 启动游戏，在创造物品栏「铜芯 Brassheart」页签中即可找到全部物品（生存模式按上方配方合成）；第一次进存档会送新手礼包与引导。
 
-**下载**：前往 [**Releases**](https://github.com/lai123434/brassheart/releases/latest) 直接下载 `brassheart-0.6.0.jar`（约 450 KB）——推送 `v*` 标签时由 GitHub Actions 自动构建并附加到 Release。也可以在 [Actions → Build](https://github.com/lai123434/brassheart/actions/workflows/build.yml) 的 Artifacts（`brassheart-jar`）里取最新构建。
+**下载**：前往 [**Releases**](https://github.com/lai123434/brassheart/releases/latest) 直接下载 `brassheart-0.7.0.jar`（约 505 KB）——推送 `v*` 标签时由 GitHub Actions 自动构建并附加到 Release。也可以在 [Actions → Build](https://github.com/lai123434/brassheart/actions/workflows/build.yml) 的 Artifacts（`brassheart-jar`）里取最新构建。
 
 ---
 
@@ -337,7 +390,7 @@
 前置：JDK 17、Gradle 8.x（开发使用 **8.14.3** 与 **fabric-loom 1.10.5**）。
 
 ```bash
-gradle build --no-daemon          # 产物：build/libs/brassheart-0.6.0.jar（另附 -sources.jar）
+gradle build --no-daemon          # 产物：build/libs/brassheart-0.7.0.jar（另附 -sources.jar）
 ```
 
 - 贴图、模型图集与 `MechModel.java` 已随仓库提交，**克隆即可直接构建**。
@@ -348,7 +401,7 @@ python -m pip install numpy pillow
 python tools/gen_assets.py        # 依次运行 gen_textures.py 与 gen_mech_model.py
 ```
 
-> `gen_textures.py` 生成 10 个物品贴图（64×64，含黄铜决斗场蓝图）、方块贴图（32×32）与状态图标（18×18）；`gen_mech_model.py` 生成 `mech.png` / `mech_glow.png`（1024×1024）以及 `MechModel.java`（153 cuboid）。两者都是**确定性**输出，重跑得到逐字节一致的文件。
+> `gen_textures.py` 生成 13 个物品贴图（64×64，含黄铜决斗场蓝图、锅炉核心、蓝宝石碎片）、方块贴图（32×32，含三站）与状态图标（18×18）；`gen_mech_model.py` 生成 `mech.png` / `mech_glow.png`（1024×1024）以及 `MechModel.java`（153 cuboid）；`gen_mob_clockwork.py`（v0.7）生成发条机兵模型 `ClockworkSoldierModel.java`（51 cuboid）+ 128×128 贴图 + 预览图。三者都是**确定性**输出，重跑得到逐字节一致的文件。
 > 也可以用 Gradle 包装器（若本地已生成 `gradlew`）：`./gradlew build`。
 
 ---
@@ -362,7 +415,9 @@ python tools/gen_assets.py        # 依次运行 gen_textures.py 与 gen_mech_mo
 - 机甲耐久、气压、温度、升级标记保存在玩家 NBT（`brassheart:mech`），死亡重生后重置形态但保留耐久/升级；跨存档不迁移（新手礼包的发放标记也按存档记录）。
 - 退出重进会自动收锚；锚定状态不跨会话保持。
 - RK 大炮的爆炸用的是原版 `World.ExplosionSourceType.TNT`：遵循 `mobGriefing` / `doFireTick` 等原版规则（`mobGriefing false` 时不破坏方块，`doFireTick false` 时火不蔓延也不熄灭）。
-- 当前版本没有专属敌人与掉落物（尚未加入机械怪、蓝宝石的生存获取途径，详见路线图）。
+- 专属敌人「**发条机兵**」会在主世界夜晚 / 黑暗处自然生成（权重 10、1–2 只一组，也会在沼泽、森林等夜晚刷怪）；也可用刷怪蛋或 `/summon brassheart:clockwork_soldier`。掉落铜齿轮（必掉 1–2）、锅炉核心（50%）、蓝宝石碎片 1–2（40%，4 合 1 蓝宝石）。
+- **后勤三件套**只服务本模组机甲（读玩家 NBT `brassheart:mech`），不与其他模组的能量 / 机器互通；储气罐 / 添煤器 / 维修工位的储量保存在各自方块实体 NBT（`Kind` / `Amount`），破坏方块只掉方块本体。
+- 发条机兵继承 `HostileEntity`（实现原版 `Monster` 接口）：烟雾弹的失明 / 缓慢、蒸汽雷触发、过热喷汽对它都生效。
 
 ---
 
@@ -376,7 +431,8 @@ python tools/gen_assets.py        # 依次运行 gen_textures.py 与 gen_mech_mo
 | v0.4 | ✅ | 高密度机甲模型：97 cuboid · 1024² 图集 · 独立发光层（4 texel/单位） |
 | v0.5 | ✅ | 黄铜决斗场蓝图（33×33 一键生成）· 新手礼包 + 引导 · HUD 型号/标签改版 · 手感重调（霰弹 4×4.5 / 20 格、脉冲 1.2 s 蓄满、液压拳 9 伤 4.5 格、G 或右键核心下机甲） |
 | v0.6 | ✅ | **RK 大炮**（爆炸炸方块 + 双环火带 + 点燃 6 s）· 机甲 153 cuboid（按概念图补细节）· 配套材质包 NebulaCream 3.0.1（树叶/草木重绘 + 修灰白叶） |
-| v0.7（计划） | ⏳ | 附属方块（储气罐 / 自动添煤器 / 维修工位）· 专属机械怪与掉落（铜齿轮 / 锅炉核心 / 蓝宝石碎片）· 轨道滑行五态状态机 |
+| v0.7 | ✅ | **发条机兵**（主世界夜晚自然生成 + 刷怪蛋；掉铜齿轮 / 锅炉核心 / 蓝宝石碎片）· **后勤三件套**（储气罐 / 添煤器 / 维修工位）· 优化修复（火环支持可替换植被、副手燃料、Air 文案、onJoin 清修饰符、引导 ⑤） |
+| v0.8（计划） | ⏳ | 第三升级线 / 副武器（锚定 Q 切换）· 袭击联动 · 火 + 蒸汽联动 · 轨道滑行五态状态机 · 材质包四叶草 · 更多机械怪 |
 
 ---
 
@@ -389,14 +445,20 @@ brassheart/
 │   ├── BrassheartMod.java          # 主入口：事件注册（伤害拦截、tick、右键、重生/进出世界）
 │   ├── arena/
 │   │   └── ArenaBuilder.java       # 黄铜决斗场生成器（33×33 / 围墙 / 大门 / 灯塔 / 清场）
+│   ├── entity/
+│   │   └── ClockworkSoldierEntity.java  # 发条机兵（v0.7）：AI goals、烟囱粒子、音效
+│   ├── station/
+│   │   ├── StationKind.java        # 三站枚举（容量 400 / 600 / 200）
+│   │   ├── SupplyStationBlock.java # 三站共用方块（交互 / 比较器 / tooltip）
+│   │   └── SupplyStationBlockEntity.java  # 三站共用方块实体（补气 / 输气 / 维修）
 │   ├── mech/
 │   │   ├── MechBalance.java        # 全部数值常量（含 RK 大炮爆炸/火环）
 │   │   ├── MechData.java           # 玩家 NBT 附件 brassheart:mech
 │   │   ├── MechManager.java        # 状态机、技能、资源、维修、升级、引导（约 1200 行）
 │   │   └── ModNetworking.java      # C2S action / S2C sync 通道
-│   ├── registry/                   # 10 个物品（含蓝图）、方块、状态效果、创造页签
+│   ├── registry/                   # 13 个物品 + 刷怪蛋、方块、实体类型、状态效果、创造页签
 │   ├── trap/                       # 蒸汽雷方块/方块实体、烟雾弹、烟雾云 PersistentState
-│   └── client/                     # 按键、点击拦截、HUD、渲染层、153-cuboid 模型
+│   └── client/                     # 按键、点击拦截、HUD、渲染层、153-cuboid 模型、发条机兵模型/渲染器
 ├── src/main/resources/
 │   ├── fabric.mod.json
 │   ├── assets/brassheart/          # 语言文件、方块状态、物品/方块模型（贴图由脚本生成）
@@ -404,12 +466,13 @@ brassheart/
 ├── tools/
 │   ├── gen_textures.py             # 物品/方块/图标程序化贴图
 │   ├── gen_mech_model.py           # 机甲模型：153-cuboid 图集 + 发光层 + MechModel.java
+│   ├── gen_mob_clockwork.py        # 发条机兵：51-cuboid 模型 + 128×128 贴图 + 预览图（v0.7）
 │   └── gen_assets.py               # 一键生成全部资源
 ├── docs/
 │   ├── GAMEPLAY.md / CHANGELOG.md / TECHNICAL.md / ROADMAP.md
 │   └── images/
 │       ├── 01..06_*.jpg            # 宣传片抽帧
-│       ├── screenshots/            # v0.6.0 实机截图（12 张）
+│       ├── screenshots/            # 实机截图 22 张（v0.6 十二张 + v0.7 十张：13..22_v07_*.jpg）
 │       └── concept/                # 策划案 Word 概念图 37 张（工具 10 / 植被 10 / 方块 10 / 机甲 4 / HUD 3）
 └── .github/workflows/build.yml     # CI：gradle build → 上传 artifact；推送 v* 标签时自动发布 GitHub Release（附 jar）
 ```

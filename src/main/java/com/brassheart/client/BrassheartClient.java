@@ -2,12 +2,14 @@ package com.brassheart.client;
 
 import com.brassheart.mech.ModNetworking;
 import com.brassheart.registry.ModEffects;
+import com.brassheart.registry.ModEntities;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
@@ -98,6 +100,9 @@ public class BrassheartClient implements ClientModInitializer {
         });
 
         HudRenderCallback.EVENT.register(MechHud::render);
+
+        // v0.7 发条机兵渲染器
+        EntityRendererRegistry.register(ModEntities.CLOCKWORK_SOLDIER, ClockworkSoldierRenderer::new);
 
         // 机甲渲染层：玩家模型外面套一层暗铜机甲
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) -> {

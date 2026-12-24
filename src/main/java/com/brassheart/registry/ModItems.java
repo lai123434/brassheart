@@ -55,6 +55,16 @@ public final class ModItems {
     public static final Item ARENA_BLUEPRINT = register("arena_blueprint",
             new ArenaBlueprintItem(new Item.Settings().maxCount(4).rarity(net.minecraft.util.Rarity.RARE)));
 
+    /** v0.7 锅炉核心：发条机兵掉落，用于合成「储气罐」 */
+    public static final Item BOILER_CORE = register("boiler_core", new MaterialItem(new Item.Settings().rarity(net.minecraft.util.Rarity.RARE), "boiler_core"));
+
+    /** v0.7 蓝宝石碎片：发条机兵掉落，4 个合成 1 颗蓝宝石 */
+    public static final Item SAPPHIRE_SHARD = register("sapphire_shard", new MaterialItem(new Item.Settings(), "sapphire_shard"));
+
+    /** v0.7 发条机兵刷怪蛋 */
+    public static final Item CLOCKWORK_SOLDIER_SPAWN_EGG = register("clockwork_soldier_spawn_egg",
+            new net.minecraft.item.SpawnEggItem(com.brassheart.registry.ModEntities.CLOCKWORK_SOLDIER, 0xB87333, 0x35D6D6, new Item.Settings()));
+
     private static Item register(String name, Item item) {
         net.minecraft.registry.Registry.register(net.minecraft.registry.Registries.ITEM,
                 new net.minecraft.util.Identifier(BrassheartMod.MOD_ID, name), item);
@@ -62,6 +72,23 @@ public final class ModItems {
     }
 
     public static void register() {
+    }
+
+    /** v0.7 纯材料物品（锅炉核心 / 蓝宝石碎片）：只带三行悬停说明 */
+    public static class MaterialItem extends Item {
+        private final String key;
+
+        public MaterialItem(Settings settings, String key) {
+            super(settings);
+            this.key = key;
+        }
+
+        @Override
+        public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
+            String base = "tooltip.brassheart." + key;
+            tooltip.add(Text.translatable(base + ".1").formatted(Formatting.GRAY));
+            tooltip.add(Text.translatable(base + ".2").formatted(Formatting.GOLD));
+        }
     }
 
     /** 机甲核心物品：右键进入机甲形态；已在机甲内 → 右键退出机甲（v0.5 开关式） */

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "BGB",
+    "B B"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "B": {
+      "item": "brassheart:brass_ingot"
+    },
+    "G": {
+      "item": "brassheart:gear"
+    }
+  },
+  "result": {
+    "item": "brassheart:coal_feeder",
+    "count": 1
+  }
+}

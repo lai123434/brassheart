@@ -99,6 +99,11 @@ public final class MechBalance {
     public static final double MINE_SMOKE_RADIUS_BONUS = 1.5; // 烟里引爆：4.0 → 5.5
     public static final float MINE_SMOKE_DAMAGE_BONUS = 4f; // 烟里引爆：9 → 13
 
+    // 后勤站（v0.7）
+    public static final double STATION_RANGE = 6.0;         // 储气罐 / 添煤器 / 维修工位的作用半径（格）
+    public static final int REPAIR_POINT_COPPER = 10;       // 维修工位：1 铜锭 = 10 维修点
+    public static final int REPAIR_POINT_BRASS = 15;        // 维修工位：1 黄铜锭 = 15 维修点
+
     // 耐久 / 维修 / 属性
     public static final float BACKSTAB_MULT = 1.5f;
     public static final float REPAIR_COPPER = 10f;

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "brassheart:sapphire_shard"
+    },
+    {
+      "item": "brassheart:sapphire_shard"
+    },
+    {
+      "item": "brassheart:sapphire_shard"
+    },
+    {
+      "item": "brassheart:sapphire_shard"
+    }
+  ],
+  "result": {
+    "item": "brassheart:sapphire",
+    "count": 1
+  }
+}

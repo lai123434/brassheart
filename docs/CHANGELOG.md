@@ -4,6 +4,42 @@
 
 ---
 
+## v0.7.0 — 2026-12-24 · 发条机兵 + 后勤三件套（储气罐 / 添煤器 / 维修工位）+ 优化修复
+
+**新机械怪 · 发条机兵 `brassheart:clockwork_soldier`**
+- 主世界夜晚 / 黑暗处自然生成（`BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld(), MONSTER, 10, 1, 2)`；`ON_GROUND` + `MOTION_BLOCKING_NO_LEAVES` + `canSpawnInDark`），另有**发条机兵刷怪蛋**。
+- 属性：28 HP、移速 0.25、攻击 5、护甲 4、跟随 28、经验 8；0.8×1.95 碰撞箱、0.45 影子；**51 cuboid** 六部件体素模型（头盔 / 躯干 / 双臂 / 双腿，黄铜盔甲 + 青蓝发光眼与胸核），128×128 贴图（`tools/gen_mob_clockwork.py` 生成）。
+- 行为：近战（`MeleeAttackGoal 1.0`）、游荡、看向玩家、被打还手、主动锁定玩家；每 14 tick 烟囱冒 SMOKE（偶带 FLAME）；受击 ELECTRIC_SPARK + 铁砧声，命中 CLOUD + 铁傀儡攻击声，死亡 / 受伤 / 步伐都有金属音效。
+- 掉落（`loot_tables/entities/clockwork_soldier.json`）：**铜齿轮 1–2 必掉**；**锅炉核心 ×1（50%）**；**蓝宝石碎片 1–2（40%）**。
+- 继承 `HostileEntity`（原版即 `implements Monster`）→ 烟雾弹失明 / 缓慢、蒸汽雷触发、过热喷汽对它同样生效。
+
+**新物品**
+- **锅炉核心** `brassheart:boiler_core`（稀有材料，储气罐核心件）。
+- **蓝宝石碎片** `brassheart:sapphire_shard`：4 个无序合成 → 1 颗**蓝宝石**（`sapphire_from_shards`）——蓝宝石第一次有了纯生存获取途径（打机兵 → 碎片 → 蓝宝石 → 蓝宝石导管）。
+- **发条机兵刷怪蛋** `brassheart:clockwork_soldier_spawn_egg`。
+
+**新方块 · 后勤三件套（共享 `SupplyStationBlock` + `SupplyStationBlockEntity`，`station/` 包）**
+- **储气罐** `brassheart:pressure_tank`（容量 **400 气压**）：右键投入煤 +40 / 木炭 +32 / 暗铜燃料块 +120；每 5 tick 给 **6 格内**最近的气压未满机甲 **+2.0 气压**（= 0.4/tick，与背包自动烧煤同速），带 CLOUD 粒子。
+- **添煤器** `brassheart:coal_feeder`（容量 **600 燃料**）：右键投料同上；每 5 tick 先把 2.0 燃料烧给 **5 格内**（`±4 / ±2 / ±4`）最近的未满储气罐，没有罐（或满了）→ 直接喂 **6 格内**的机甲锅炉。
+- **维修工位** `brassheart:repair_station`（容量 **200 维修点**）：右键投铜锭 +10 点 / 黄铜锭 +15 点；每 10 tick（0.5 s）花 1 点给 **6 格内**最近耐久未满的机体 **+1 耐久**（下机甲后的待机机体、耐久 0 的损毁机体都能修）；ELECTRIC_SPARK 粒子 + 铁傀儡修复音。
+- 三站都有比较器输出（`amount / capacity` 0–15）、方块实体 NBT（`Kind` / `Amount`）、破坏自掉（`survives_explosion`）；镐挖掘、硬度 3.5 / 3.0、金属音效；动作栏提示（投料 / 满仓 / 查看储量）。
+- 合成：储气罐 `黄铜锭×4 + 锅炉核心`（` B /BGB/ B `）；添煤器 `铜锭 + 黄铜锭×4 + 铜齿轮`（` C /BGB/B B`）；维修工位 `黄铜锭×5 + 铁锭×2 + 铜齿轮`（`B B/IGI/BBB`）。
+
+**优化与修复**
+- 火环找落点 `findFireSpot`：上方方块除空气外也接受**可替换植被**（`isAir() || isReplaceable()`）→ 草丛 / 蕨 / 藤蔓里的火点不再被吞。
+- 锅炉烧燃料 `burnFuel`：① 主手没有可烧燃料时**也查副手**（`getOffHandStack`）；② 先 `getName().copy()` 再 `decrement`，修复提示里燃料名显示成 `Air` 的文案 bug；新增 `fuelValueOf(ItemStack)` 统一查热值（与后勤站共用 `MechBalance.FUEL_*`）。
+- `onJoin`：进入时若耐久 ≤ 0（损毁 / 待修机体），顺手 `clearModifiers()` + 清残留状态效果。
+- 新手引导新增第 ⑤ 条：介绍发条机兵与后勤三件套（`msg.brassheart.guide.5`）；中英双语各 129 键。
+- `MechBalance` 新增：`STATION_RANGE = 6.0`、`REPAIR_POINT_COPPER = 10`、`REPAIR_POINT_BRASS = 15`。
+
+**实机验收（Windows · Minecraft 1.20.1 Fabric · v0.7.0 jar 505,146 B）**
+- 储气罐投煤 → 「储气罐：煤炭 充入 +40 气压（40 / 400）」，`data get` = `40.0f`；锚定打 3 发霰弹后 40 → **19.8**（自动回补机甲）；添煤器投煤 40 → 6 秒后储气罐 **19.8 → 59.8**、添煤器归 **0.0**。
+- 维修工位投铜 → 「维修工位：+10 维修点（10 / 200）」；生存模式 `/damage @s 6 minecraft:generic` 后耐久 120/125 → 124/125 → **125/125**，工位剩 `4.0f`。
+- 发条机兵：召唤 2 只、近景特写、生存模式下主动贴身攻击（耐久 125 → 115 → 105，每击 −10）；`/kill` 掉铜齿轮，`data get` 核验 `{id:"brassheart:gear", Count: 2b}`。
+- 截图 10 张收入 `docs/images/screenshots/13..22_v07_*.jpg`。
+
+---
+
 ## v0.6.0 — 2026-12-24 · RK 大炮重做 + 153-cuboid 机甲 + 材质包 3.0.1
 
 **新特性 · RK 大炮（原黄铜脉冲炮重做，锚定后长按 R）**

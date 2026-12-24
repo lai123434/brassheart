@@ -37,6 +37,12 @@ public final class ModItemGroups {
                     entries.add(ModBlocks.STEAM_MINE);
                     entries.add(ModItems.SMOKE_BOMB);
                     entries.add(ModItems.ARENA_BLUEPRINT);
+                    entries.add(ModItems.BOILER_CORE);
+                    entries.add(ModItems.SAPPHIRE_SHARD);
+                    entries.add(ModBlocks.PRESSURE_TANK);
+                    entries.add(ModBlocks.COAL_FEEDER);
+                    entries.add(ModBlocks.REPAIR_STATION);
+                    entries.add(ModItems.CLOCKWORK_SOLDIER_SPAWN_EGG);
                 })
                 .build());
     }

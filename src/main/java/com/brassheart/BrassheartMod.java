@@ -4,6 +4,7 @@ import com.brassheart.mech.MechData;
 import com.brassheart.mech.MechManager;
 import com.brassheart.mech.ModNetworking;
 import com.brassheart.registry.ModBlocks;
+import com.brassheart.registry.ModEntities;
 import com.brassheart.registry.ModEffects;
 import com.brassheart.registry.ModItemGroups;
 import com.brassheart.registry.ModItems;
@@ -28,6 +29,7 @@ public class BrassheartMod implements ModInitializer {
     @Override
     public void onInitialize() {
         ModBlocks.register();
+        ModEntities.register();
         ModItems.register();
         ModEffects.register();
         ModItemGroups.register();

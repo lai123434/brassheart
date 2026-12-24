@@ -4,6 +4,7 @@ import com.brassheart.BrassheartMod;
 import com.brassheart.registry.ModEffects;
 import com.brassheart.registry.ModItems;
 import net.minecraft.block.AbstractFireBlock;
+import net.minecraft.block.BlockState;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
@@ -134,6 +135,8 @@ public final class MechManager {
                 // 上次下线时已经处于损毁状态
                 d.putBoolean("mech", false);
                 d.putBoolean("anchored", false);
+                clearModifiers(p); // v0.7：顺手清掉残留的机甲属性修饰符
+                removeEffects(p);
             } else {
                 d.putBoolean("anchored", false); // 跨会话不保持锚定
                 d.putInt("charging", -1);
@@ -167,6 +170,7 @@ public final class MechManager {
         p.sendMessage(Text.translatable("msg.brassheart.guide.2"), false);
         p.sendMessage(Text.translatable("msg.brassheart.guide.3"), false);
         p.sendMessage(Text.translatable("msg.brassheart.guide.4"), false);
+        p.sendMessage(Text.translatable("msg.brassheart.guide.5"), false);
     }
 
     public static void onDisconnect(ServerPlayerEntity p) {
@@ -362,30 +366,42 @@ public final class MechManager {
                 w.spawnParticles(ParticleTypes.SMOKE, p.getX(), p.getY() + 2.3, p.getZ(), 2, 0.2, 0.15, 0.2, 0.01);
             }
         } else if (fuel <= 0f && pressure < maxP - 1f) {
-            // 自动从背包添燃料：煤 40 / 木炭 32 / 暗铜燃料块 120
+            // 自动从背包添燃料：煤 40 / 木炭 32 / 暗铜燃料块 120（v0.7：副手也认；先取名字再扣数量，修掉最后一块时提示“Air”）
+            ItemStack found = null;
             for (int i = 0; i < p.getInventory().size(); i++) {
                 ItemStack s = p.getInventory().getStack(i);
-                if (s.isEmpty()) {
-                    continue;
-                }
-                float value = 0f;
-                if (s.isOf(Items.COAL)) {
-                    value = MechBalance.FUEL_COAL;
-                } else if (s.isOf(Items.CHARCOAL)) {
-                    value = MechBalance.FUEL_CHARCOAL;
-                } else if (s.isOf(ModItems.DARK_COPPER_FUEL)) {
-                    value = MechBalance.FUEL_DARK_COPPER;
-                }
-                if (value > 0f) {
-                    if (!p.isCreative()) {
-                        s.decrement(1);
-                    }
-                    d.putFloat("fuel", d.getFloat("fuel") + value);
-                    msg(p, "msg.brassheart.fuel_added", s.isEmpty() ? "?" : s.getName().getString(), (int) value);
+                if (!s.isEmpty() && fuelValueOf(s) > 0f) {
+                    found = s;
                     break;
                 }
             }
+            if (found == null && fuelValueOf(p.getOffHandStack()) > 0f) {
+                found = p.getOffHandStack();
+            }
+            if (found != null) {
+                float value = fuelValueOf(found);
+                Text fuelName = found.getName().copy();
+                if (!p.isCreative()) {
+                    found.decrement(1);
+                }
+                d.putFloat("fuel", d.getFloat("fuel") + value);
+                msg(p, "msg.brassheart.fuel_added", fuelName.getString(), (int) value);
+            }
         }
+    }
+
+    /** 燃料价值：煤 40 / 木炭 32 / 暗铜燃料块 120，其它 0 */
+    private static float fuelValueOf(ItemStack s) {
+        if (s.isOf(Items.COAL)) {
+            return MechBalance.FUEL_COAL;
+        }
+        if (s.isOf(Items.CHARCOAL)) {
+            return MechBalance.FUEL_CHARCOAL;
+        }
+        if (s.isOf(ModItems.DARK_COPPER_FUEL)) {
+            return MechBalance.FUEL_DARK_COPPER;
+        }
+        return 0f;
     }
 
     // ------------------------------------------------------------------ 上限（含升级）
@@ -739,7 +755,11 @@ public final class MechManager {
                 SoundEvents.ITEM_FIRECHARGE_USE, SoundCategory.PLAYERS, 0.9F, 0.8F);
     }
 
-    /** 在 (x, z) 附近上下找一块「下方是实心方块、上方是空气」的位置用于点火。 */
+    /**
+     * 在 (x, z) 附近上下找一块「下方是实心方块、上方是空气或可替换植被」的位置用于点火。
+     * v0.7：上方是矮草/高草/蕨/雪片这类可替换方块时直接顶掉点火 —— 以前遇到一格高草就 return null，
+     * 草地上整圈火环会被零星植被挡掉一大截。
+     */
     private static BlockPos findFireSpot(ServerWorld w, int x, int centerY, int z, int dyRange) {
         BlockPos.Mutable mp = new BlockPos.Mutable(x, centerY, z);
         for (int dy = dyRange; dy >= -dyRange; dy--) {
@@ -751,10 +771,11 @@ public final class MechManager {
                 continue;
             }
             BlockPos above = mp.up();
-            if (w.isAir(above)) {
+            BlockState aboveState = w.getBlockState(above);
+            if (aboveState.isAir() || aboveState.isReplaceable()) {
                 return above.toImmutable();
             }
-            return null; // 撞到天花板/树叶下层，不往更深处找
+            return null; // 撞到天花板/石头实心层，不往更深处找
         }
         return null;
     }

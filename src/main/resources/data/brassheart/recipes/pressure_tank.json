@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "BGB",
+    " B "
+  ],
+  "key": {
+    "B": {
+      "item": "brassheart:brass_ingot"
+    },
+    "G": {
+      "item": "brassheart:boiler_core"
+    }
+  },
+  "result": {
+    "item": "brassheart:pressure_tank",
+    "count": 1
+  }
+}

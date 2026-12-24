@@ -1,6 +1,6 @@
 # 《铜芯》Brassheart · 玩法手册
 
-> 适用于 **v0.6.0**（Minecraft 1.20.1 · Fabric）。数值与 [`MechBalance.java`](../src/main/java/com/brassheart/mech/MechBalance.java) 同步。
+> 适用于 **v0.7.0**（Minecraft 1.20.1 · Fabric）。数值与 [`MechBalance.java`](../src/main/java/com/brassheart/mech/MechBalance.java) 同步。
 
 ---
 
@@ -11,6 +11,8 @@
 手持「机甲核心」右键，玩家原地变成一尊约 2.5 格高的暗铜黄铜人形机甲：外形、护甲、移速、受击方式全部改变。按 **G** 可以随时"脱壳"回到普通人，耐久与气压都替你存着；下一次右键机甲核心，风箱再响，机甲又站起来了。
 
 核心体验一句话：**用笨重的机动形态走位、用锚定形态输出，在"气压够不够、温度会不会爆、耐久还撑不撑得住"三条线之间做取舍。**
+
+v0.7 起世界不再只有你一台机器：夜晚会自然生成**发条机兵**（掉铜齿轮 / 锅炉核心 / 蓝宝石碎片），三座后勤方块**储气罐 / 添煤器 / 维修工位**负责自动供气与维修——见 §5.2、§5.3。
 
 ---
 
@@ -210,6 +212,12 @@
 | 蒸汽雷 | `brassheart:steam_mine` | 64 | 普通 | 放置陷阱方块 |
 | 黄铜决斗场蓝图 | `brassheart:arena_blueprint` | 4 | 稀有 | 右键一键生成 33×33 黄铜决斗场 |
 | 黄铜块 | `brassheart:brass_block` | 64 | 普通 | 储存方块（9↔1） |
+| 锅炉核心 | `brassheart:boiler_core` | 64 | 稀有 | 发条机兵掉落（50%）；储气罐核心件（v0.7） |
+| 蓝宝石碎片 | `brassheart:sapphire_shard` | 64 | 普通 | 发条机兵掉落（40%，1–2 个）；4 个 → 1 蓝宝石（v0.7） |
+| 发条机兵刷怪蛋 | `brassheart:clockwork_soldier_spawn_egg` | 64 | 普通 | 右键召唤一只发条机兵（v0.7） |
+| 储气罐 | `brassheart:pressure_tank` | 64 | 普通 | 方块：存 400 气压，自动给 6 格内机甲补气（v0.7） |
+| 添煤器 | `brassheart:coal_feeder` | 64 | 普通 | 方块：存 600 燃料，自动灌储气罐 / 喂机甲（v0.7） |
+| 维修工位 | `brassheart:repair_station` | 64 | 普通 | 方块：存 200 维修点，自动修 6 格内机体（v0.7） |
 
 **配方表**
 
@@ -226,6 +234,10 @@
 | 烟雾弹 ×2 | 火药 ×2 + 木炭 ×2 + 铜齿轮 ×1（` P /CGC/ P `） |
 | 蒸汽雷 ×2 | 黄铜锭 ×3 + 铜齿轮 ×1 + 火药 ×1（` B /BGB/ P `） |
 | 黄铜决斗场蓝图 ×1 | 黄铜锭 ×2 + 纸 ×2 + 铜齿轮 ×1（` B /PGP/ B `） |
+| 蓝宝石 ×1 | 蓝宝石碎片 ×4（无序，v0.7） |
+| 储气罐 ×1 | 黄铜锭 ×4 + 锅炉核心 ×1（` B /BGB/ B `，v0.7） |
+| 添煤器 ×1 | 铜锭 ×1 + 黄铜锭 ×4 + 铜齿轮 ×1（` C /BGB/B B`，v0.7） |
+| 维修工位 ×1 | 黄铜锭 ×5 + 铁锭 ×2 + 铜齿轮 ×1（`B B/IGI/BBB`，v0.7） |
 
 ### 5.1 黄铜决斗场蓝图 `brassheart:arena_blueprint`（v0.5）
 
@@ -242,6 +254,34 @@
 
 - ⚠️ **会覆盖范围内的地形和建筑**，请在空地使用（工具提示里也写了）。
 - 生成时 60 CLOUD + 40 ELECTRIC_SPARK 粒子、信标激活 + 铁砧落地声；建造耗时记入服务器日志。
+
+### 5.2 后勤三件套（v0.7）
+
+| 方块 | 容量 | 投料（右键） | 自动工作 |
+|---|---|---|---|
+| **储气罐** `brassheart:pressure_tank` | 400 气压 | 煤 +40 · 木炭 +32 · 暗铜燃料块 +120 · 其它物品 = 查看储量 | 每 5 tick（0.25 s）给 **6 格内**最近的气压未满机甲 **+2.0 气压**（= 0.4/tick，与背包自动烧煤同速）；喷 CLOUD 粒子 |
+| **添煤器** `brassheart:coal_feeder` | 600 燃料 | 同上 | 每 5 tick 先把 2.0 燃料烧给 **5 格内**（±4 / ±2 / ±4）最近的未满储气罐；没有罐或罐满了 → 直接喂 **6 格内**的机甲锅炉 |
+| **维修工位** `brassheart:repair_station` | 200 维修点 | 铜锭 +10 点 · 黄铜锭 +15 点 · 其它物品 = 查看点数 | 每 10 tick（0.5 s）花 1 点给 **6 格内**最近耐久未满的机体 **+1 耐久**（下机甲后的待机机体、耐久 0 的损毁机体都能修）；ELECTRIC_SPARK 粒子 + 铁傀儡修复音 |
+
+- **比较器输出**：三站都按 `amount / capacity` 映射 0–15 红石信号；**破坏自掉**方块本体（不吞存储）。
+- **动作栏提示**：投料成功显示如「储气罐：煤炭 充入 +40 气压（40 / 400）」「添煤器：煤炭 投煤 +40（40 / 600）」「维修工位：+10 维修点（10 / 200）」；满仓时提示已满，空手右键查看当前储量。
+- **只服务本模组机甲**（读玩家 NBT `brassheart:mech`），不与其他模组的能量 / 机器互通；作用半径 `STATION_RANGE = 6.0` 格（按方块中心算）。
+- 典型摆法：储气罐与添煤器相邻（≤5 格），机甲站在任意一台 6 格内。实机图：[三件套](images/screenshots/13_v07_supply_stations.jpg)、[添煤器输气](images/screenshots/15_v07_feeder_feed.jpg)、[维修工位](images/screenshots/16_v07_repair_station.jpg)。
+
+### 5.3 发条机兵 `brassheart:clockwork_soldier`（v0.7）
+
+| 项目 | 数值 / 行为 |
+|---|---|
+| 生命 / 护甲 | 28 HP / 护甲 4 |
+| 攻击 | 5（近战，带击退）；对完全体机甲实机观测每击 −10 耐久 |
+| 移速 / 跟随 / 经验 | 0.25 / 28 格 / 8 |
+| 生成 | 主世界（`BiomeSelectors.foundInOverworld()`）怪物群：权重 10、1–2 只一组；`ON_GROUND` + `MOTION_BLOCKING_NO_LEAVES` + `canSpawnInDark`（夜晚 / 黑暗处）；另有刷怪蛋与 `/summon brassheart:clockwork_soldier` |
+| 行为 | 近战攻击、游荡、看向 8 格内玩家、被打还手、主动锁定玩家；每 14 tick 烟囱冒烟（偶带火星）；受击溅电火花 + 铁砧声 |
+| 掉落 | 铜齿轮 1–2（必掉）· 锅炉核心 ×1（50%）· 蓝宝石碎片 1–2（40%） |
+| 类型 | `HostileEntity`（原版实现 `Monster` 接口）→ 烟雾弹失明 / 缓慢、蒸汽雷触发、过热喷汽都生效 |
+
+- 4 个蓝宝石碎片无序合成 1 颗蓝宝石；蓝图 / 导管所需的蓝宝石从此可纯生存获取。
+- 实机图：[两只机兵](images/screenshots/19_v07_clockwork_soldiers.jpg)、[近景](images/screenshots/20_v07_clockwork_closeup.jpg)、[贴身攻击](images/screenshots/21_v07_clockwork_attack.jpg)。
 
 ---
 
@@ -330,6 +370,7 @@
 
 - 玩家数据：`fabric-data-attachment-api-v1` 的玩家 NBT 附件 `brassheart:mech`，字段包括 `mech`、`anchored`、`overheated`、`vent`、`shield`、`shield_ticks`、`pressure`、`heat`、`durability`、`charging`、`pulse_cd`、`shot_cd`、`punch_cd`、`needs_refill`、`up_sapphire`、`up_armor`、锚点 `ax/ay/az`；v0.5 新增 `starter_given`、`guide_mech`（新手礼包 / 首次上机甲引导是否已发）。
 - 世界数据：`data/brassheart_smoke_clouds.dat`（烟雾云列表）。
+- 方块实体：储气罐 / 添煤器 / 维修工位共用 `brassheart:supply_station` 方块实体类型（`SupplyStationBlockEntity`），NBT 字段 `Kind`（`pressure_tank` / `coal_feeder` / `repair_station`）与 `Amount`（float，0..容量）—— v0.7。
 - 网络通道：`brassheart:action`（C2S：1 锚定 / 2 泄压 / 3 下机甲 / 4 霰弹 / 5 蓄力开始 / 6 蓄力结束 / 7 护盾 / 8 液压拳）、`brassheart:sync`（S2C：状态快照，每 2 tick 同步一次；v0.5 未改协议，仅 HUD 侧新增型号与标签显示）。
 - 设计上支持多人各自独立使用（每个玩家独立 NBT）；烟雾云为世界级共享，对范围内所有 `Monster` 生效；决斗场蓝图生成的是真实世界方块（服务器上所有人可见、可破坏）。
 
@@ -378,6 +419,12 @@
 | `REPAIR_BRASS` | 15 | `MECH_SPEED_MULT` | −0.25（×0.75） |
 | `MECH_ARMOR` | 12 | `MECH_KNOCKBACK_RESIST` | 1.0 |
 | `EJECT_RESIST_TICKS` | 60 | | |
+| `STATION_RANGE` | 6.0 格 | `REPAIR_POINT_COPPER` | 10（v0.7） |
+| `REPAIR_POINT_BRASS` | 15（v0.7） | `StationKind` 容量 | 400 / 600 / 200 |
+| `FEED_INTERVAL` | 5 tick | `REPAIR_INTERVAL` | 10 tick |
+| `FEED_PER_INTERVAL` | 2.0 气压 | 添煤器找罐范围 | ±4 / ±2 / ±4 |
+
+> v0.7：发条机兵 28 HP / 攻击 5 / 护甲 4 / 移速 0.25 / 跟随 28 / 经验 8；自然生成权重 10、1–2 只一组；掉落 铜齿轮 1–2（必掉）、锅炉核心 1（50%）、蓝宝石碎片 1–2（40%）。
 
 > v0.5 相对 v0.4.1 的数值变化：`SHOTGUN_PELLETS` 3→4、`SHOTGUN_DAMAGE` 4→4.5、`SHOTGUN_RANGE` 12→20、`SHOTGUN_SPREAD_DEG` 6→7；`PULSE_CHARGE_TICKS` 50→24、`PULSE_MIN_TICKS` 10→5、`PULSE_COOLDOWN` 160→100、`PULSE_MIN_DAMAGE` 8→10、`PULSE_MAX_DAMAGE` 20→24、`PULSE_MIN_RANGE` 20→32、`PULSE_MAX_RANGE` 40→64；`PUNCH_DAMAGE` 7→9、`PUNCH_RANGE` 3.2→4.5、`PUNCH_KNOCKBACK` 1.25→1.35（新增 `PUNCH_BOX_EXPAND` 0.85）；v0.6 新增 6 个 `PULSE_BLAST_*` / `PULSE_FIRE_*` 常量。
 
@@ -407,7 +454,13 @@ A：捡回心态。手持铜锭或黄铜锭**潜行 + 右键**，每次 +10/+15 
 A：烟雾只对 `Monster` 类生物生效（僵尸、骷髅、尸壳、苦力怕等原版敌对生物）；对玩家和部分模组自定义敌人生效情况取决于它们是否继承 `Monster`。烟对蒸汽雷的增幅则是无条件的。
 
 **Q：蓝宝石怎么获得？**
-A：目前只能在创造物品栏或 `/give` 获取。v0.7 计划加入专属机械怪掉落（铜齿轮 / 锅炉核心 / 蓝宝石碎片）。
+A：v0.7 起打**发条机兵**（主世界夜晚 / 黑暗处自然生成，或刷怪蛋 / `/summon brassheart:clockwork_soldier`）：机兵 40% 掉 1–2 个**蓝宝石碎片**，4 个碎片无序合成 1 颗蓝宝石。机兵必掉 1–2 个铜齿轮，50% 掉**锅炉核心**（储气罐核心件）。
+
+**Q：后勤三件套怎么用？**
+A：储气罐 / 添煤器右键投煤（木炭、暗铜燃料块也行）储气，机甲站在 6 格内就会自动抽气；储气罐旁边（5 格内）放添煤器，投煤后自动把罐灌满。维修工位右键投铜锭（+10 点）或黄铜锭（+15 点），每 0.5 秒花 1 点给 6 格内耐久未满的机体 +1 耐久，下机甲待机也能修。三站只服务本模组机甲，不与其他模组的能量/机器互通。
+
+**Q：发条机兵吃烟雾 / 蒸汽雷吗？**
+A：吃。它继承 `HostileEntity`（原版实现 `Monster` 接口），烟雾弹的失明 + 缓慢、蒸汽雷的触发判定、过热喷汽对它与僵尸骷髅一样生效；烟中引爆蒸汽雷的增幅也照常。
 
 **Q：RK 大炮会把我的房子炸了吗？能关掉炸方块吗？**
 A：会。RK 大炮的爆炸是原版 TNT 源（`World.ExplosionSourceType.TNT`），满蓄力威力 2.3，瞄准哪里就炸哪里。不想破坏地形可以：① 对空 / 对水面打（火环会退化到下方地表，但爆炸仍然发生）；② 让服务器或存档关掉 `mobGriefing`（`/gamerule mobGriefing false`）——爆炸不再破坏方块，但伤害与点燃照旧；③ 别对着家打。火环同样遵循 `doFireTick`：`false` 时火不会蔓延也不会熄灭。

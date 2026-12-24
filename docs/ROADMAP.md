@@ -458,9 +458,75 @@ V 锚定/收锚 · R 长按脉冲 · **Z 泄压** · **B 护盾** · G 下机甲
 - 不要删 sodium / iris-1.7.5 / fabric-api-0.92.13（环境既有 mod）；换回其它材质包时同样注意用户包要排在 `fabric` 之后。
 - 校验：`chk301.py`（zip 里 1564 文件、models 10 个、blockstates 0）；实机 Reloading ResourceManager 行显示 3.0.1 包。
 
-## 14. 下一步（v0.7 候选）
+## 14. v0.7 候选（已完成 → 见 §15；余项移入 §15.7）
 - 机械怪：铜齿轮 / 锅炉核心 / 蓝宝石碎片掉落 + 袭击联动（v0.4 评审遗留）。
 - 储气罐 / 添煤器 / 维修工位（可放置方块）与 RK 大炮共用气压池。
 - 蓝宝石导管 / 加厚黄铜装甲 之外的第三升级线（副武器：锚定 Q 切换 追踪火箭/电磁网）。
 - 火环与蒸汽联动（火 + 蒸汽炮 = 烫伤？）、决斗场蓝图支持尺寸档位。
 - 材质包：四叶草替代（三叶草/矮草变体）、工具/方块概念图并入可选包。
+
+
+## 15. v0.7.0：发条机兵 + 后勤三件套 + 优化修复（2026-12-24 晚）
+
+- 用户输入：「继续寻找，可以优化优化，并且往 V27 走」（理解成继续推进版本 → v0.7.0；结合评审遗留：打怪要有产出、要有专属机械怪与获取路径、后勤自动化）。
+- 构建：vm `gradle build --offline`（JDK17 `/home/user/tools/jdk17`，gradle 8.14.3）→ `build/libs/brassheart-0.7.0.jar` **505,146 B**，sha256 `0c1a9c0f12dffbbafe284efa221dd243e6ef8fd9c76ea325de79693ba7b96aaf`（16:44）。
+- 本轮范围：机械怪「发条机兵」+ 掉落三件（铜齿轮 / 锅炉核心 / 蓝宝石碎片）+ 后勤三件套（储气罐 / 添煤器 / 维修工位）+ 5 处优化修复。**未做**：第三升级线 / 副武器（锚定 Q）、袭击联动、火 + 蒸汽联动、轨道滑行五态状态机、材质包四叶草。
+
+### 15.1 发条机兵 `brassheart:clockwork_soldier`（`entity/ClockworkSoldierEntity` + `registry/ModEntities` + `tools/gen_mob_clockwork.py`）
+- 注册：`EntityType.Builder.create(ClockworkSoldierEntity::new, SpawnGroup.MONSTER).setDimensions(0.8F, 1.95F).maxTrackingRange(64).build("clockwork_soldier")`；`FabricDefaultAttributeRegistry.register`；`SpawnRestriction.register(..., ON_GROUND, MOTION_BLOCKING_NO_LEAVES, HostileEntity::canSpawnInDark)`；`BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld(), SpawnGroup.MONSTER, CLOCKWORK_SOLDIER, 10, 1, 2)`；`BrassheartMod` 调 `ModEntities.register()`，客户端 `BrassheartClient` 注册 `ClockworkSoldierRenderer`（贴图 `textures/entity/clockwork_soldier.png`，shadow 0.45）。
+- 属性：`GENERIC_MAX_HEALTH 28` / `MOVEMENT_SPEED 0.25` / `ATTACK_DAMAGE 5` / `ARMOR 4` / `FOLLOW_RANGE 28`；`experiencePoints = 8`。
+- 继承：`extends HostileEntity` —— 查 Yarn 1.20.1 字节码确认 `HostileEntity extends PathAwareEntity implements Monster` → `instanceof Monster` 成立，烟雾云 / 蒸汽雷 / 过热喷汽的 `instanceof Monster` 判定对它全部生效（一开始误以为要改 `MonsterEntity`，javap 一查发现 Yarn 没有这个类、HostileEntity 本身就 implements Monster，虚惊一场，已还原；jar 哈希未变）。
+- Goals：Swim / MeleeAttack(1.0) / WanderAroundFar(0.85) / LookAtEntity(Player, 8) / LookAround / Revenge / ActiveTarget<PlayerEntity>。
+- 模型：`gen_mob_clockwork.py` 生成 51 cuboid（head / body / right_arm / left_arm / right_leg / left_leg；128×128；`setAngles` 走路摆臂 + 右手锤击），预览 `deliverables/previews/21_brassheart_v0.7_发条机兵贴图.png`。
+- 粒子 / 音效：每 14 tick 烟囱 SMOKE + 偶 FLAME；受击 ELECTRIC_SPARK + ANVIL_LAND；命中 CLOUD + IRON_GOLEM_ATTACK；环境 IRON_GOLEM_HURT/DEATH；步伐 BLOCK_METAL_STEP。
+- 掉落 `loot_tables/entities/clockwork_soldier.json`：gear 1–2（必掉）；boiler_core ×1（50%）；sapphire_shard 1–2（40%）。
+- 无头 runServer 冒烟（vm）：summon / setblock / data get / loot 全过（上一段无头会话日志）。
+
+### 15.2 新物品（`registry/ModItems`、`ModItemGroups`）
+- `boiler_core`（`MaterialItem`，RARE，64 堆叠）；`sapphire_shard`（`MaterialItem`，64）；`clockwork_soldier_spawn_egg`（`new SpawnEggItem(CLOCKWORK_SOLDIER, 0xB87333, 0x35D6D6, new Item.Settings())`）。
+- 配方 `sapphire_from_shards`：4 蓝宝石碎片（无序）→ 1 蓝宝石。
+- 贴图：`gen_textures.py` 新增 `gen_boiler_core`（铜壳球形 + 炉门火光 + 压力阀）、`gen_sapphire_shard`（青蓝晶片），64×64；预览 `20_brassheart_v0.7_新物品与新方块.png`。
+
+### 15.3 后勤三件套（`station/StationKind` + `SupplyStationBlock` + `SupplyStationBlockEntity`；`ModBlocks` 注册）
+- `StationKind`：`PRESSURE_TANK("pressure_tank", 400)`、`COAL_FEEDER("coal_feeder", 600)`、`REPAIR_STATION("repair_station", 200)`；`nameKey()` / `tooltipKey(line)`。
+- `ModBlocks`：`PRESSURE_TANK` / `COAL_FEEDER` / `REPAIR_STATION` 用 `new SupplyStationBlock(kind, settings)`（`requiresTool`，硬度 3.5 / 3.0，`METAL` 音效）；`STATION_ENTITY` = `Registry.register(..., "supply_station", BlockEntityType.Builder.create(SupplyStationBlockEntity::new, PRESSURE_TANK, COAL_FEEDER, REPAIR_STATION).build(null))`；`registerWithItem` 泛型化。
+- `SupplyStationBlock`：`BlockEntityProvider`；`getTicker` 服务端 `be.serverTick`；`onUse` → `be.onUse(sp, stack)` 返回 `ActionResult.success(client)`；`hasComparatorOutput` / `getComparatorOutput`；`appendTooltip` 3 行（`tooltip.brassheart.<id>.1..3`）。
+- `SupplyStationBlockEntity`：字段 `kind`（由 block 得）+ `float amount`；NBT `Kind` / `Amount`；`FEED_INTERVAL=5`、`REPAIR_INTERVAL=10`、`FEED_PER_INTERVAL = FUEL_BURN_RATE×5 = 2.0`；`fuelValue`：煤 40 / 木炭 32 / 暗铜燃料块 120；`onUse` 投料（`amountInt()` 向下取整、满仓提示、非创造 `decrement(1)`、动作栏 + 音效）；`serverTick`：储气罐 `tickTank`（6 格内机甲每 5t +2.0）、添煤器 `tickFeeder`（先灌 5 格内未满罐 `findTank(±4,±2,±4)`，否则直喂 6 格内机甲）、维修工位 `tickRepair`（每 10t 给 6 格内耐久未满玩家 +1 扣 1 点，含待机机体 / 0 耐久）；`findMech` / `findRepairTarget` / `findTank`；`comparatorOutput = floor(15 × amount / capacity)`。
+- 方块贴图 32×32：`gen_pressure_tank_block`（压力表）、`gen_coal_feeder_block`（漏斗 + 炉火）、`gen_repair_station_block`（大齿轮 + 青蓝十字）；blockstate / 方块模型 / 物品模型 / loot（自掉）/ 三配方 + 四语言/提示键；`MechBalance`：`STATION_RANGE = 6.0`、`REPAIR_POINT_COPPER = 10`、`REPAIR_POINT_BRASS = 15`。
+
+### 15.4 优化修复（`MechManager`）
+- `findFireSpot`：`aboveState.isAir() || aboveState.isReplaceable()`（草丛 / 蕨 / 藤蔓不再吞火点）。
+- `burnFuel` 重写：主手无燃料 → 查副手 `getOffHandStack`；先 `getName().copy()` 再 `decrement`（修 "Air" 文案）；`fuelValueOf(ItemStack)` 统一热值。
+- `onJoin`：耐久 ≤ 0 → `clearModifiers()` + `removeEffects`。
+- `sendStarterGuide` 追加 `msg.brassheart.guide.5`（发条机兵 + 后勤三件套）；zh_cn / en_us 各 129 键。
+
+### 15.5 Windows 实机验收（v0.7.0 jar 部署到 `1.20.1-Fabric 0.20.1\mods`，PCL 实例，16:47 重启，PID 50140）
+- 场景：`/fill -36 89 423 -22 89 437 grass_block` 15×15 天空草地平台；`/setblock -30 90 432 pressure_tank`、`-29 90 432 coal_feeder`、`-28 90 432 repair_station`；玩家 `wq` Lv.3 完全体机甲。
+- 储气罐：主手煤右键 →「储气罐：煤炭 充入 +40 气压（40 / 400）」，`/data get block -30 90 432 Amount` → `40.0f`。
+- 锚定后左键 3 发霰弹（每发耗 5）→ 罐 `40.0 → 19.800064f`（自动回了机甲 20.2 气）。
+- 添煤器投煤 →「添煤器：煤炭 投煤 +40（40 / 600）」+ 罐顶烟粒子；6 秒后罐 `59.800064f`、添煤器 `0.0f`（40 全部烧进罐）。
+- 维修工位投铜 →「维修工位：+10 维修点（10 / 200）」；`/gamemode survival` + `/damage @s 6 minecraft:generic`（聊天显示"对象免疫指定的伤害类型"，但耐久确实 −6）→ HUD 120/125 → 1.6 s 后 124/125 → 125/125；工位 `Amount 4.0f`（用了 6 点）。再 `/gamemode creative`。
+- 发条机兵：`/summon brassheart:clockwork_soldier -30.6 90 436.5 {Rotation:[180f,0f]}` ×2 → 两只并排走近（创造模式下 ActiveTarget 不锁创造玩家，站着不动；切生存后主动贴脸）→ 生存实测：机兵贴脸攻击，耐久 125 → 115 → 105（每击 −10，伴随受击粒子）；`/kill` 后 `data get entity @e[type=item,limit=1,sort=nearest] Item` → `{id:"brassheart:gear", Count: 2b}`。
+- 快捷栏展示（`/item replace entity @s hotbar.0..8`）：刷怪蛋 / 锅炉核心 / 蓝宝石碎片 / 储气罐 / 添煤器 / 维修工位 / 铜齿轮 / 蓝宝石 / 黄铜锭 —— 图标与名称（"发条机兵刷怪蛋"）正常。
+- 截图：`docs/images/screenshots/13..22_v07_*.jpg`（10 张，1195×675）；原始 1600×1000 在 `...
+ew-chat-13\mc
+ew07_*.png`。
+
+### 15.6 本轮踩坑 / 备忘
+- **MC 重启后 PostMessage 按键发不进游戏**：GLFW 只在前台时收输入 → 新建 `...
+ew-chat-13\mcg.ps1`（ALT-tap 解锁 + BringWindowToTop + SetForegroundWindow，`-Restore` 还做 ShowWindow 9），输出 `setfg=True isfg=True` 才算好；**别用** `mc.ps1 -Action focus`（会把窗口缩成 100,60,1400×900）。
+- **中文输入法吞 `/`**：聊天框里 `/` 被 IME 吃掉变成普通聊天 → 新建 `rcmd.ps1`：每条命令 `Set-Clipboard` → `seq k:T` 开聊天 → `mc.ps1 -Action keys -Arg '^v'` 粘贴 → ENTER（PostMessage 回车有效）。必须带前导 `/`。
+- 该存档 `gamerule sendCommandFeedback` 原为 false → `/gamerule sendCommandFeedback true` 才能看到 `[CHAT]` 的 `/data get` 输出。
+- `/item replace entity @s hotbar.N` 在外部输入搅动期间有"被复原"怪象 → 投料测试直接改 `weapon.mainhand` 最稳。
+- 创造模式下敌对怪不会锁定玩家（`ActiveTargetGoal` 要求可攻击目标）→ 测"贴身攻击"必须先 `/gamemode survival`；`/damage` 在非生存模式无效。
+- `/damage @s 6 minecraft:generic` 显示"对象免疫指定的伤害类型"是 `onAllowDamage` 返回 false 的副作用，耐久照扣（125→119 再回 1 点 120）。
+- 实机期间（17:04:50–17:18:21）出现**外部输入**：角色飞行/移动/右键在玩家世界里连生成了 **21 个 33×33 黄铜决斗场**（坐标 (-9,64,417)…(147,99,374) 等），热键栏被调换，两度"进入机甲形态"、高空扔了 5 个烟雾弹；排查无脚本进程，发现 Sunshine 串流进程在跑（sunshine PID 62108 / sunshinesvc 53892）→ 疑似用户本人在用 Moonlight 串流玩（或外部输入源）。17:18 后无新动作；21 个决斗场**未清理**，已在交付里向用户说明并给处置命令（`/fill ... air` 逐框清）。测试平台与三站保留在 `(-30..-28, 90, 432)` 上空。
+- 测试完世界状态：creative、doMobSpawning=false、time day、weather clear、sendCommandFeedback=true、测试机兵已 `/kill`；hotbar 0..8 放着 9 件新展示物品。
+
+### 15.7 v0.8 候选（下一步）
+- 第三升级线 / 副武器：锚定 Q 切换（追踪火箭 / 电磁网）。
+- 袭击联动：袭击波次里混入发条机兵 / 机械队长；掉落更多锅炉核心。
+- 火 + 蒸汽联动（RK 大炮火环 + 泄压喷汽 / 霰弹 = 蒸汽烫伤？）；决斗场蓝图尺寸档位。
+- 轨道滑行五态状态机（评审遗留 ⑧）。
+- 材质包：四叶草替代（三叶草/矮草变体）、工具 / 方块概念图并入可选包。
+- 更多机械怪变体（远程弩炮机兵 / 精英型）与机兵音效细化。

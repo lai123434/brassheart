@@ -1210,7 +1210,315 @@ def gen_arena_blueprint():
     c.outline()
     return c
 
-# ------------------------------------------------------------------ 主流程
+# ------------------------------------------------------------------ 主流程# ------------------------------------------------------------------ v0.7 物品：锅炉核心 64x64
+def gen_boiler_core():
+    """发条机兵掉落的锅炉核心：铜壳球形锅炉 + 三道黄铜箍 + 炉门火光 + 顶部压力阀。"""
+    c = Canvas(64, 64)
+    rnd = random.Random(707)
+    cx, cy = 31.5, 35.0
+    R = 25.0
+    for y in range(64):
+        for x in range(64):
+            dx, dy = x - cx, y - cy
+            r = math.hypot(dx, dy)
+            if r > R + 3.2:
+                continue
+            if r > R + 1.6:
+                c.set(x, y, OUT)
+                continue
+            if r > R - 1.4:
+                # 外圈：黄铜受光
+                lv = -(dx + dy) / 30.0
+                c.set(x, y, shade(BRASS_M, int(lv * 34) + rnd.randint(-5, 5)))
+                continue
+            # 铜壳球体
+            lv = -(dx * 0.8 + dy) / R
+            base = shade(COPPER_M, int(-46 + lv * 60) + rnd.randint(-5, 5))
+            # 三道黄铜箍
+            band = abs(dy + 0.0) < 2.4 or abs(dy - 14.0) < 2.4 or abs(dy + 14.0) < 2.4
+            if band:
+                hl = -(dx) / R
+                base = shade(BRASS_M, int(-20 + hl * 44) + rnd.randint(-4, 4))
+            c.set(x, y, base)
+    # 炉门：圆角矩形 深色框 + 火焰格栅
+    for y in range(30, 46):
+        for x in range(21, 43):
+            if x in (21, 42) or y in (30, 45):
+                c.set(x, y, shade(BRASS_D, rnd.randint(-6, 6)))
+            else:
+                if x % 4 == 1:
+                    c.set(x, y, (26, 22, 22))
+                else:
+                    t = (y - 31) / 13.0
+                    col = shade((255, 196, 60), -int(abs(t - 0.45) * 120) + rnd.randint(-8, 8))
+                    if (x + y) % 5 == 0:
+                        col = (255, 120, 30)
+                    c.set(x, y, col)
+    # 炉门四角铆钉
+    for (bx, by) in ((23, 32), (40, 32), (23, 43), (40, 43)):
+        c.set(bx, by, BRASS_H)
+    # 顶部压力阀（黄铜小塔）
+    for y in range(5, 15):
+        for x in range(27, 37):
+            if x in (27, 36) or y == 5:
+                c.set(x, y, OUT)
+            elif x == 28 or y == 6:
+                c.set(x, y, BRASS_H)
+            else:
+                c.set(x, y, shade(BRASS_M, rnd.randint(-6, 6)))
+    for x in range(25, 39):
+        c.set(x, 13, BRASS_L)
+        c.set(x, 14, BRASS_D)
+    # 压力表（右上）
+    gx, gy = 45.0, 24.0
+    for y in range(17, 32):
+        for x in range(38, 53):
+            d = math.hypot(x - gx, y - gy)
+            if d > 6.2:
+                continue
+            if d > 5.0:
+                c.set(x, y, BRASS_L)
+            elif d > 4.0:
+                c.set(x, y, (40, 30, 24))
+            else:
+                c.set(x, y, (226, 220, 198))
+    c.line(45, 24, 47, 21, (200, 40, 30))
+    c.set(45, 24, BRASS_D)
+    # 左上高光
+    for (x, y) in ((20, 22), (21, 21), (22, 20), (23, 19), (24, 18)):
+        c.set(x, y, (255, 214, 160))
+    return c
+
+
+# ------------------------------------------------------------------ v0.7 物品：蓝宝石碎片 64x64
+def gen_sapphire_shard():
+    """蓝宝石碎片：细长六棱晶片 + 白热高光 + 星点。"""
+    c = Canvas(64, 64)
+    rnd = random.Random(717)
+    pts = [(36, 4), (46, 18), (44, 44), (36, 60), (22, 56), (17, 22), (24, 10)]
+    mask = Image.new("L", (64, 64), 0)
+    ImageDraw.Draw(mask).polygon(pts, fill=255)
+    m = np.array(mask) > 0
+    for y in range(64):
+        for x in range(64):
+            if not m[y, x]:
+                continue
+            # 左亮右暗的切面
+            if x < 30:
+                col = shade(GEM_L, rnd.randint(-8, 8))
+            elif x < 37:
+                col = shade(GEM_M, rnd.randint(-8, 8))
+            else:
+                col = shade(GEM_D, 40 + rnd.randint(-8, 8))
+            if y > 44:
+                col = shade(col, -20)
+            c.set(x, y, col)
+    # 中棱高光
+    c.line(31, 12, 30, 50, GEM_W)
+    c.line(32, 16, 31, 44, (210, 255, 250))
+    c.line(38, 18, 39, 40, shade(GEM_M, -30))
+    # 切面分界线
+    c.line(24, 12, 30, 22, (220, 255, 250))
+    c.line(44, 18, 31, 30, shade(GEM_D, -10))
+    # 星点
+    for (x, y) in ((40, 14), (40, 15), (39, 15), (41, 15), (40, 16)):
+        c.set(x, y, GEM_W)
+    for (x, y) in ((22, 40), (23, 40), (22, 39)):
+        c.set(x, y, GEM_L)
+    c.outline(OUT)
+    return c
+
+
+# ------------------------------------------------------------------ v0.7 方块：储气罐 32x32
+def gen_pressure_tank_block():
+    """储气罐：拉丝暗钢罐体 + 四角黄铜包角 + 中央圆形压力表（青蓝指针）+ 上下黄铜箍。"""
+    c = Canvas(32, 32)
+    rnd = random.Random(733)
+    for y in range(32):
+        v = rnd.randint(-6, 6)
+        if (y % 6) == 0:
+            v -= 10
+        for x in range(32):
+            col = shade(STEEL_D, v + (8 if (x + y) % 9 == 0 else 0))
+            c.set(x, y, col)
+    # 左右黄铜圆柱边条
+    for y in range(32):
+        for x in list(range(0, 3)) + list(range(29, 32)):
+            edge = x in (0, 31)
+            c.set(x, y, (22, 22, 28) if edge else shade(BRASS_M, (14 if x in (1, 30) else -10) + rnd.randint(-4, 4)))
+    # 上下黄铜箍
+    for x in range(32):
+        for y in (0, 1, 30, 31):
+            c.set(x, y, shade(BRASS_M if y in (1, 30) else BRASS_D, rnd.randint(-4, 4)))
+    # 四角铆钉
+    for (rx, ry) in ((3, 3), (28, 3), (3, 28), (28, 28)):
+        c.set(rx, ry, BRASS_H)
+        c.set(rx, ry + 1, BRASS_D)
+    # 中央压力表
+    cx, cy = 15.5, 15.5
+    for y in range(32):
+        for x in range(32):
+            dx, dy = x - cx, y - cy
+            r = math.hypot(dx, dy)
+            if r > 12.3:
+                continue
+            if r > 11.0:
+                col = (20, 22, 30)
+            elif r > 9.6:
+                lv = -(dx + dy) / 14.0
+                col = shade(BRASS_M, int(lv * 30) + rnd.randint(-4, 4))
+                if r > 10.9 and dx + dy < -4:
+                    col = BRASS_L
+            elif r > 8.6:
+                col = (40, 30, 24)
+            else:
+                # 表盘：上亮下暗的米白
+                col = shade((232, 224, 200), int(-dy * 1.4))
+            c.set(x, y, col)
+    # 刻度点
+    for k in range(9):
+        a = math.pi * (0.8 + k * 0.175)
+        tx, ty = int(round(cx + math.cos(a) * 7.0)), int(round(cy + math.sin(a) * 7.0))
+        c.set(tx, ty, (60, 40, 30))
+    # 指针（青蓝）指向右上
+    c.line(16, 16, 19, 11, GEM_M)
+    c.line(16, 15, 18, 11, GEM_L)
+    c.set(16, 16, BRASS_D)
+    c.set(15, 16, BRASS_D)
+    # 表盘高光
+    c.set(12, 12, (250, 246, 228))
+    c.set(13, 12, (250, 246, 228))
+    # 顶部小通气管
+    for x in range(13, 19):
+        c.set(x, 3, BRASS_L if x in (13, 18) else (30, 30, 38))
+        c.set(x, 4, BRASS_D)
+    return c
+
+
+# ------------------------------------------------------------------ v0.7 方块：添煤器 32x32
+def gen_coal_feeder_block():
+    """添煤器：暗钢外壳 + 顶部黄铜漏斗/加煤口 + 中部拱形炉门（炉火）+ 底部黄铜炉栅。"""
+    c = Canvas(32, 32)
+    rnd = random.Random(737)
+    for y in range(32):
+        for x in range(32):
+            c.set(x, y, shade(DARK2, rnd.randint(-5, 5) + (6 if (y % 8) == 2 else 0)))
+    # 黄铜边框
+    for i in range(32):
+        for (x, y) in ((i, 0), (i, 31), (0, i), (31, i)):
+            c.set(x, y, (22, 20, 24))
+        for (x, y) in ((i, 1), (i, 30), (1, i), (30, i)):
+            c.set(x, y, shade(BRASS_M, rnd.randint(-5, 5)))
+    # 顶部加煤漏斗：倒梯形黄铜
+    for y in range(3, 11):
+        t = (y - 3) / 7.0
+        half = int(4 + t * 5)
+        for x in range(16 - half, 16 + half):
+            if x in (16 - half, 16 + half - 1):
+                col = BRASS_D
+            else:
+                col = shade(BRASS_M, int((1 - t) * 20) + (12 if x < 16 else -8) + rnd.randint(-4, 4))
+            c.set(x, y, col)
+    # 漏斗口（黑）
+    for x in range(13, 19):
+        c.set(x, 4, (16, 14, 16))
+        c.set(x, 5, (28, 24, 24))
+    # 炉门拱（y 13..26, x 6..25）
+    for y in range(13, 27):
+        for x in range(6, 26):
+            # 拱形：顶部两角切掉
+            if y < 16 and (x < 6 + (16 - y) or x > 25 - (16 - y)):
+                continue
+            border = (x in (6, 25) or y == 13 or y == 26 or (y < 16 and (x == 6 + (16 - y) or x == 25 - (16 - y))))
+            if border:
+                c.set(x, y, shade(BRASS_D, rnd.randint(-4, 4)))
+                continue
+            # 炉膛内：火焰
+            fx = (x - 15.5) / 9.0
+            fy = (y - 20.0) / 7.0
+            heat = 1.0 - min(1.0, math.hypot(fx, fy) * 1.1)
+            if y % 4 == 0:
+                col = (30, 22, 20)  # 炉栅横条
+            elif heat > 0.45:
+                col = (255, 220, 90)
+            elif heat > 0.15:
+                col = (255, 140, 40)
+            else:
+                col = (150, 50, 20)
+            c.set(x, y, shade(col, rnd.randint(-6, 6)))
+    # 炉门竖栅
+    for x in (11, 15, 20):
+        for y in range(15, 26):
+            c.set(x, y, (30, 24, 22))
+    # 底部黄铜炉栅条
+    for y in (28, 29):
+        for x in range(5, 27):
+            c.set(x, y, (BRASS_M if (x % 3) else BRASS_D) if y == 28 else (50, 30, 18))
+    # 四角铆钉
+    for (rx, ry) in ((3, 3), (28, 3), (3, 28), (28, 28)):
+        c.set(rx, ry, BRASS_H)
+    return c
+
+
+# ------------------------------------------------------------------ v0.7 方块：维修工位 32x32
+def gen_repair_station_block():
+    """维修工位：黄铜边框 + 暗钢台面 + 中央大齿轮/扳手徽记 + 青蓝十字指示灯。"""
+    c = Canvas(32, 32)
+    rnd = random.Random(739)
+    for y in range(32):
+        for x in range(32):
+            c.set(x, y, shade((52, 46, 44), rnd.randint(-5, 5) + (6 if (x + y) % 8 == 0 else 0)))
+    # 黄铜边框（2px）
+    for i in range(32):
+        for (x, y, c2) in ((i, 0, BRASS_D), (i, 1, BRASS_M), (i, 30, BRASS_D), (i, 31, BRASS_D),
+                           (0, i, BRASS_D), (1, i, BRASS_M), (30, i, BRASS_D), (31, i, BRASS_D)):
+            c.set(x, y, shade(c2, rnd.randint(-4, 4)))
+    # 台面斜纹
+    for y in range(4, 28):
+        for x in range(4, 28):
+            if (x - y) % 6 == 0:
+                c.set(x, y, shade((int(c.a[y, x, 0]), int(c.a[y, x, 1]), int(c.a[y, x, 2])), 12))
+    # 中央齿轮（黄铜）
+    cx, cy = 15.5, 15.5
+    for y in range(32):
+        for x in range(32):
+            dx, dy = x - cx, y - cy
+            r = math.hypot(dx, dy)
+            ang = math.atan2(dy, dx)
+            if r <= 3.4:
+                continue
+            if r <= 5.6:
+                col = (40, 34, 32)  # 内圈暗槽
+            elif r <= 10.4:
+                tooth = math.cos(ang * 8) > 0.05
+                col = shade(BRASS_L if tooth else BRASS_M, rnd.randint(-4, 4) - (10 if dx + dy > 0 else 0))
+                if abs(r - 8.2) < 0.6:
+                    col = shade(col, -30)
+            elif r <= 11.4 and math.cos(ang * 8) > 0.05:
+                col = BRASS_D
+            else:
+                continue
+            c.set(x, y, col)
+    # 中央青蓝十字（维修标志）
+    for d in range(-3, 4):
+        c.set(15 + d, 15, GEM_M)
+        c.set(16 + d, 15, GEM_M)
+        c.set(15, 15 + d, GEM_M)
+        c.set(16, 15 + d, GEM_M)
+    for d in range(-2, 3):
+        c.set(15 + d, 15, GEM_L)
+        c.set(15, 15 + d, GEM_L)
+    c.set(15, 15, GEM_W)
+    c.set(16, 16, GEM_W)
+    # 四角铆钉 + 底部状态灯
+    for (rx, ry) in ((3, 3), (28, 3), (3, 28), (28, 28)):
+        c.set(rx, ry, BRASS_H)
+    for x in (13, 14, 15, 16, 17, 18):
+        c.set(x, 27, (255, 180, 60) if x in (14, 15, 16, 17) else (60, 40, 20))
+    return c
+
+
+
 def main():
     tex = os.path.join(ASSETS, "textures")
     img_dir = os.path.join(tex, "item")
@@ -1241,6 +1549,18 @@ def main():
 
     blueprint = gen_arena_blueprint()
     blueprint.save(os.path.join(img_dir, "arena_blueprint.png"))
+
+    # ---------- v0.7：锅炉核心 / 蓝宝石碎片 + 储气罐 / 添煤器 / 维修工位 ----------
+    boiler_core = gen_boiler_core()
+    boiler_core.save(os.path.join(img_dir, "boiler_core.png"))
+    shard = gen_sapphire_shard()
+    shard.save(os.path.join(img_dir, "sapphire_shard.png"))
+    tank_b = gen_pressure_tank_block()
+    tank_b.save(os.path.join(tex, "block", "pressure_tank.png"))
+    feeder_b = gen_coal_feeder_block()
+    feeder_b.save(os.path.join(tex, "block", "coal_feeder.png"))
+    repair_b = gen_repair_station_block()
+    repair_b.save(os.path.join(tex, "block", "repair_station.png"))
 
     # 注意：v0.4 起 mech.png / mech_glow.png 由 tools/gen_mech_model.py 生成（1024²），这里不再覆盖
     mech = None
@@ -1292,6 +1612,11 @@ def main():
     s5.alpha_composite(Image.fromarray(blueprint.a, "RGBA").resize((256, 256), Image.NEAREST), (8, 8))
     s5.alpha_composite(Image.fromarray(blueprint.a, "RGBA"), (256 + 16, 8))
     s5.convert("RGB").save(os.path.join(PREVIEW_DIR, "18_brassheart_v0.5_决斗场蓝图.png"))
+    # ---------- v0.7 预览：新物品 + 新方块（放大 3x）----------
+    s7 = Image.new("RGBA", (192 * 5 + 16, 192 + 16), (22, 26, 34, 255))
+    for i, im in enumerate([boiler_core, shard, tank_b, feeder_b, repair_b]):
+        s7.alpha_composite(Image.fromarray(im.a, "RGBA").resize((192, 192), Image.NEAREST), (8 + i * 192, 8))
+    s7.convert("RGB").save(os.path.join(PREVIEW_DIR, "20_brassheart_v0.7_新物品与新方块.png"))
     print("textures written to", tex)
 
 
