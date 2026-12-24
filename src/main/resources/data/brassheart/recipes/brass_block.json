@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BBB",
+    "BBB",
+    "BBB"
+  ],
+  "key": {
+    "B": {
+      "item": "brassheart:brass_ingot"
+    }
+  },
+  "result": {
+    "item": "brassheart:brass_block",
+    "count": 1
+  }
+}

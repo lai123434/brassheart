@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:coal"
+    },
+    {
+      "item": "minecraft:coal"
+    },
+    {
+      "item": "minecraft:coal"
+    },
+    {
+      "item": "minecraft:coal"
+    },
+    {
+      "item": "brassheart:brass_ingot"
+    }
+  ],
+  "result": {
+    "item": "brassheart:dark_copper_fuel",
+    "count": 1
+  }
+}

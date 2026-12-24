@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " P ",
+    "CGC",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:gunpowder"
+    },
+    "C": {
+      "item": "minecraft:charcoal"
+    },
+    "G": {
+      "item": "brassheart:gear"
+    }
+  },
+  "result": {
+    "item": "brassheart:smoke_bomb",
+    "count": 2
+  }
+}

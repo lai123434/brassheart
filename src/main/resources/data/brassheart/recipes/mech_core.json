@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BRB",
+    "RGR",
+    "BRB"
+  ],
+  "key": {
+    "B": {
+      "item": "brassheart:brass_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "G": {
+      "item": "brassheart:gear"
+    }
+  },
+  "result": {
+    "item": "brassheart:mech_core",
+    "count": 1
+  }
+}

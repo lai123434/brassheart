@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "brassheart",
+  "version": "${version}",
+  "name": "Brassheart 铜芯",
+  "description": "《铜芯》Brassheart：蒸汽朋克锚定机甲。驾驶重型机甲、下锚架炮、管理气压与过热，守住阵地。",
+  "authors": ["lai123434", "Doubao"],
+  "contact": {
+    "homepage": "https://github.com/lai123434/brassheart",
+    "sources": "https://github.com/lai123434/brassheart",
+    "issues": "https://github.com/lai123434/brassheart/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/brassheart/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.brassheart.BrassheartMod"],
+    "client": ["com.brassheart.client.BrassheartClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}

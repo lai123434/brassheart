@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "GSG",
+    " B "
+  ],
+  "key": {
+    "B": {
+      "item": "brassheart:brass_ingot"
+    },
+    "G": {
+      "item": "brassheart:gear"
+    },
+    "S": {
+      "item": "brassheart:sapphire"
+    }
+  },
+  "result": {
+    "item": "brassheart:sapphire_conduit",
+    "count": 1
+  }
+}
