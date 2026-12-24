@@ -8,7 +8,7 @@
 
 **新特性 · RK 大炮（原黄铜脉冲炮重做，锚定后长按 R）**
 - 现在它真的是一门「大炮」：炮弹沿视线飞出，**命中方块或落空就在命中点爆炸**——`World.createExplosion(TNT)`，真实**破坏方块**、掉落方块物品、范围伤害与击退；**命中生物**先结算 10→24 直击伤害（导管 ×1.2）再爆炸。
-- 爆炸威力随蓄力 `1.0 → 2.3`（`PULSE_BLAST_POWER_MIN/MAX`，满蓄力 ≈ 强化 TNT，实机对 3 格土墙炸出 3×2 大洞）。
+- 爆炸威力随蓄力 `1.0 → 2.3`（`PULSE_BLAST_POWER_MIN/MAX`，实机对 3 格土墙炸出 3×2 大洞）。
 - 爆炸后铺出**双环火带**：内圈 `R`、外圈 `R+0.9`，`R = 3.4 → 5.6` 格（`PULSE_FIRE_RING_MIN/MAX`），每圈 30 个采样点（`PULSE_FIRE_RING_POINTS`），沿地表逐点找可点火位置（`findFireSpot ±4 格`；空中/水面退化为下方 ±10 格找地表）。
 - **点燃**：火环 `R+1` 格内所有活体 `setOnFireFor(6 秒)`（`PULSE_FIRE_SECONDS`），包括玩家自己（机甲护甲照常结算）。
 - 表现：EXPLOSION_EMITTER + 48 FLAME + 26 LARGE_SMOKE + 10 LAVA；`ENTITY_GENERIC_EXPLODE 1.7/0.7` + `ENTITY_BLAZE_SHOOT` + `ITEM_FIRECHARGE_USE`；枪口 FLAME/CLOUD + 轰雷声。
