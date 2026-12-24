@@ -16,21 +16,29 @@ public final class MechBalance {
     public static final float SHOTGUN_COST = 5f;
     public static final float SHOTGUN_HEAT = 3f;
     public static final int SHOTGUN_COOLDOWN = 10;          // 0.5 s
-    public static final int SHOTGUN_PELLETS = 3;
-    public static final float SHOTGUN_DAMAGE = 4f;
-    public static final double SHOTGUN_RANGE = 12.0;
-    public static final double SHOTGUN_SPREAD_DEG = 6.0;
+    public static final int SHOTGUN_PELLETS = 4;            // v0.5：3 → 4 发
+    public static final float SHOTGUN_DAMAGE = 4.5f;        // v0.5：4 → 4.5
+    public static final double SHOTGUN_RANGE = 20.0;        // v0.5：12 → 20 格（用户反馈“太短”）
+    public static final double SHOTGUN_SPREAD_DEG = 7.0;
 
     // 黄铜脉冲炮
     public static final float PULSE_COST = 30f;
     public static final float PULSE_HEAT = 15f;
-    public static final int PULSE_CHARGE_TICKS = 50;        // 2.5 s 满蓄力
-    public static final int PULSE_MIN_TICKS = 10;           // 低于 0.5 s 取消
-    public static final int PULSE_COOLDOWN = 160;           // 8 s
-    public static final float PULSE_MIN_DAMAGE = 8f;
-    public static final float PULSE_MAX_DAMAGE = 20f;
-    public static final double PULSE_MIN_RANGE = 20.0;
-    public static final double PULSE_MAX_RANGE = 40.0;
+    public static final int PULSE_CHARGE_TICKS = 24;        // v0.5：50 → 24（满蓄力 2.5 s → 1.2 s）
+    public static final int PULSE_MIN_TICKS = 5;            // v0.5：10 → 5（蓄 0.25 s 即可放）
+    public static final int PULSE_COOLDOWN = 100;           // v0.5：160 → 100（8 s → 5 s）
+    public static final float PULSE_MIN_DAMAGE = 10f;       // v0.5：8 → 10
+    public static final float PULSE_MAX_DAMAGE = 24f;       // v0.5：20 → 24
+    public static final double PULSE_MIN_RANGE = 32.0;      // v0.5：20 → 32 格
+    public static final double PULSE_MAX_RANGE = 64.0;      // v0.5：40 → 64 格
+
+    // v0.6 RK 大炮（黄铜脉冲炮重做）：命中即爆炸炸方块 + 周围一圈火环 + 点燃实体
+    public static final float PULSE_BLAST_POWER_MIN = 1.0f;      // 最小蓄力爆炸威力（≈2 格坑）
+    public static final float PULSE_BLAST_POWER_MAX = 2.3f;      // 满蓄力爆炸威力（≈4~5 格坑）
+    public static final double PULSE_FIRE_RING_MIN = 3.4;        // 最小蓄力火环半径（格）
+    public static final double PULSE_FIRE_RING_MAX = 5.6;        // 满蓄力火环半径（格），双环带：R 与 R+0.9
+    public static final int PULSE_FIRE_SECONDS = 6;              // 火环内实体着火秒数
+    public static final int PULSE_FIRE_RING_POINTS = 30;         // 每圈采样点数
 
     // 燃料
     public static final float FUEL_COAL = 40f;
@@ -64,9 +72,10 @@ public final class MechBalance {
     public static final float PUNCH_COST = 6f;
     public static final float PUNCH_HEAT = 2f;
     public static final int PUNCH_COOLDOWN = 20;            // 1 s
-    public static final float PUNCH_DAMAGE = 7f;
-    public static final double PUNCH_RANGE = 3.2;
-    public static final double PUNCH_KNOCKBACK = 1.25;
+    public static final float PUNCH_DAMAGE = 9f;            // v0.5：7 → 9
+    public static final double PUNCH_RANGE = 4.5;           // v0.5：3.2 → 4.5 格
+    public static final double PUNCH_KNOCKBACK = 1.35;      // v0.5：1.25 → 1.35
+    public static final double PUNCH_BOX_EXPAND = 0.85;     // v0.5：0.6 → 0.85（大拳套更好命中）
 
     // 升级（v0.2）
     public static final float UPGRADE_PRESSURE_BONUS = 25f; // 蓝宝石导管：气压上限 +25

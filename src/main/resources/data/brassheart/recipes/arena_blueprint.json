@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "PGP",
+    " B "
+  ],
+  "key": {
+    "B": {
+      "item": "brassheart:brass_ingot"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    },
+    "G": {
+      "item": "brassheart:gear"
+    }
+  },
+  "result": {
+    "item": "brassheart:arena_blueprint",
+    "count": 1
+  }
+}

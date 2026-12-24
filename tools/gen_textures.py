@@ -1128,6 +1128,88 @@ def gen_smoke_bomb():
     return c
 
 
+
+
+# ------------------------------------------------------------------ 物品：黄铜决斗场蓝图 64x64（v0.5）
+def gen_arena_blueprint():
+    """蓝图卷轴：深蓝图纸 + 白色场地线框（33×33 方框 / 四角灯塔 / 四面大门 / 中央十字）+ 上下黄铜卷轴杆 + 右下铜齿轮印章。"""
+    c = Canvas(64, 64)
+    rnd = random.Random(505)
+    # 1) 图纸主体（略微倾斜的矩形 8..55 x 9..54）
+    for y in range(9, 55):
+        for x in range(8, 56):
+            t = (y - 9) / 45.0
+            base = (26 + int(10 * (1 - t)), 70 + int(26 * (1 - t)), 126 + int(30 * (1 - t)))
+            # 网格暗纹
+            if x % 6 == 0 or y % 6 == 0:
+                base = shade(base, -12)
+            c.set(x, y, shade(base, rnd.randint(-3, 3)))
+    # 2) 场地线框：外框（x 15..48, y 17..46）用亮白线，四角灯塔用黄点
+    W = (236, 246, 255)
+    for x in range(15, 49):
+        c.set(x, 17, W)
+        c.set(x, 46, W)
+    for y in range(17, 47):
+        c.set(15, y, W)
+        c.set(48, y, W)
+    # 内圈（1 格缩进，偏暗的蓝白）
+    IN = (150, 196, 232)
+    for x in range(18, 46):
+        c.set(x, 20, IN)
+        c.set(x, 43, IN)
+    for y in range(20, 44):
+        c.set(18, y, IN)
+        c.set(45, y, IN)
+    # 四面大门（留 3 格缺口 → 用黄铜色点标出）
+    GATE = (255, 206, 110)
+    for k in (-1, 0, 1):
+        for (gx, gy) in ((31 + k, 17), (31 + k, 46), (15, 31 + k), (48, 31 + k)):
+            c.set(gx, gy, GATE)
+            c.set(gx, gy + 1, shade(GATE, -40))
+    # 四角灯塔（3x3 黄铜色方块）
+    for (px, py) in ((16, 18), (44, 18), (16, 42), (44, 42)):
+        for dy in range(3):
+            for dx in range(3):
+                c.set(px + dx, py + dy, BRASS_H if dx + dy < 2 else BRASS_L)
+    # 中央十字 + 中心点
+    for x in range(27, 36):
+        c.set(x, 31, (190, 226, 255))
+    for y in range(27, 35):
+        c.set(31, y, (190, 226, 255))
+    c.set(31, 31, GEM_L)
+    c.set(30, 31, GEM_M)
+    # 3) 上下黄铜卷轴杆
+    for (ya, yb) in ((6, 10), (53, 57)):
+        for y in range(ya, yb + 1):
+            for x in range(5, 59):
+                col = BRASS_L if y == ya else (BRASS_M if y < yb else BRASS_D)
+                if x < 10 or x > 53:
+                    col = BRASS_H if y == ya + 1 else BRASS_D
+                c.set(x, y, shade(col, rnd.randint(-4, 4)))
+        for x in (6, 57):
+            c.set(x, (ya + yb) // 2, BRASS_H)
+    # 4) 右下角铜齿轮印章
+    gx, gy, gr = 47.0, 47.0, 6.2
+    for y in range(38, 57):
+        for x in range(38, 57):
+            dx, dy = x - gx, y - gy
+            r = math.hypot(dx, dy)
+            ang = math.atan2(dy, dx)
+            tooth = 0.8 * max(0.0, math.cos(ang * 8))
+            if r <= gr + tooth:
+                if r > gr - 1.2:
+                    col = BRASS_H if (dx + dy) < 0 else BRASS_M
+                elif r < 2.4:
+                    col = BRASS_D
+                else:
+                    col = BRASS_M
+                c.set(x, y, shade(col, rnd.randint(-3, 3)))
+    c.set(46, 46, GEM_L)
+    c.set(47, 46, GEM_M)
+    c.set(46, 47, GEM_M)
+    c.outline()
+    return c
+
 # ------------------------------------------------------------------ 主流程
 def main():
     tex = os.path.join(ASSETS, "textures")
@@ -1157,8 +1239,11 @@ def main():
     smoke_bomb = gen_smoke_bomb()
     smoke_bomb.save(os.path.join(img_dir, "smoke_bomb.png"))
 
-    mech = gen_mech_texture()
-    mech.save(os.path.join(tex, "entity", "mech.png"))
+    blueprint = gen_arena_blueprint()
+    blueprint.save(os.path.join(img_dir, "arena_blueprint.png"))
+
+    # 注意：v0.4 起 mech.png / mech_glow.png 由 tools/gen_mech_model.py 生成（1024²），这里不再覆盖
+    mech = None
 
     gen_effect_icon_mech().save(os.path.join(tex, "mob_effect", "mech_mode.png"))
     gen_effect_icon_anchor().save(os.path.join(tex, "mob_effect", "anchored.png"))
@@ -1179,12 +1264,10 @@ def main():
         sheet.alpha_composite(im, (i * cell, 0))
     b = Image.fromarray(block.a, "RGBA").resize((160, 160), Image.NEAREST)
     sheet.alpha_composite(b, (12, cell + 20))
-    m = Image.fromarray(mech.a, "RGBA").resize((220, 220), Image.NEAREST)
-    sheet.alpha_composite(m, (200, cell + 0))
     ic1 = Image.fromarray(gen_effect_icon_mech().a, "RGBA").resize((54, 54), Image.NEAREST)
     ic2 = Image.fromarray(gen_effect_icon_anchor().a, "RGBA").resize((54, 54), Image.NEAREST)
-    sheet.alpha_composite(ic1, (460, cell + 60))
-    sheet.alpha_composite(ic2, (530, cell + 60))
+    sheet.alpha_composite(ic1, (200, cell + 60))
+    sheet.alpha_composite(ic2, (270, cell + 60))
     sheet.convert("RGB").save(os.path.join(PREVIEW_DIR, "12_brassheart_物品与贴图预览.png"))
 
     # ---------- v0.3 预览：烟雾弹 + 蒸汽雷（单块 & 2x2 平铺）----------
@@ -1203,6 +1286,12 @@ def main():
     mine_zoom = Image.fromarray(mine.a, "RGBA").resize((320, 320), Image.NEAREST).crop((0, 0, 176, 160))
     s3.alpha_composite(mine_zoom, (200, ch + 8))
     s3.convert("RGB").save(os.path.join(PREVIEW_DIR, "13_brassheart_v0.3_陷阱与烟雾.png"))
+
+    # ---------- v0.5 预览：决斗场蓝图（64→256 放大 + 原尺寸）----------
+    s5 = Image.new("RGBA", (256 + 64 + 24, 256 + 16), (22, 26, 34, 255))
+    s5.alpha_composite(Image.fromarray(blueprint.a, "RGBA").resize((256, 256), Image.NEAREST), (8, 8))
+    s5.alpha_composite(Image.fromarray(blueprint.a, "RGBA"), (256 + 16, 8))
+    s5.convert("RGB").save(os.path.join(PREVIEW_DIR, "18_brassheart_v0.5_决斗场蓝图.png"))
     print("textures written to", tex)
 
 

@@ -9,8 +9,10 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.text.Text;
 
 /**
- * 机甲 HUD：左上角三条资源条（气压 / 温度 / 耐久）+ 状态行 + 升级标记 + 蓄力条。
- * v0.2：数值上限跟着升级走（气压 100/125、耐久 100/125）、护盾状态、升级标签。
+ * 机甲 HUD：左上角面板
+ *  v0.2：三条资源条（气压 / 温度 / 耐久）+ 状态行 + 升级标记 + 蓄力条。
+ *  v0.5：顶部加「机甲型号」标题行（初代 / 蓝宝石型 / 重装型 / 完全体）+ 右上角「G 下机甲」提示；
+ *        底部进度条加文字标签（蓄力 / 脉冲冷却 / 护盾）。
  */
 public final class MechHud {
     private MechHud() {
@@ -22,6 +24,8 @@ public final class MechHud {
     private static final int COL_BAR_BG = 0xFF241F18;
     private static final int COL_PRESSURE = 0xFF35D6D6;
     private static final int COL_DURABILITY = 0xFFC08A4E;
+    private static final int COL_TITLE = 0xFFFFD27A;
+    private static final int COL_HINT = 0xFF9A9488;
 
     public static void render(DrawContext ctx, float tickDelta) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -37,7 +41,7 @@ public final class MechHud {
         int y = 8;
         int w = 166;
         boolean hasUp = ClientMech.flags != 0;
-        int h = hasUp ? 84 : 72;
+        int h = hasUp ? 90 : 78;
 
         ctx.fill(x - 4, y - 4, x + w + 4, y + h + 4, COL_BG);
         ctx.fill(x - 4, y - 4, x + w + 4, y - 3, COL_BORDER);
@@ -45,12 +49,19 @@ public final class MechHud {
         ctx.fill(x - 4, y - 3, x - 3, y + h + 3, COL_BORDER);
         ctx.fill(x + w + 3, y - 3, x + w + 4, y + h + 3, COL_BORDER);
 
-        bar(ctx, tr, x, y, w, "hud.brassheart.pressure", ClientMech.pressure, ClientMech.maxPressure(), COL_PRESSURE);
-        bar(ctx, tr, x, y + 15, w, "hud.brassheart.heat", ClientMech.heat, MechBalance.MAX_HEAT, heatColor(ClientMech.heat / MechBalance.MAX_HEAT));
-        bar(ctx, tr, x, y + 30, w, "hud.brassheart.durability", ClientMech.durability, ClientMech.maxDurability(), COL_DURABILITY);
+        // v0.5 标题行：机甲型号 + 退出提示
+        Text modelText = Text.translatable(modelKey());
+        ctx.drawTextWithShadow(tr, modelText, x, y, COL_TITLE);
+        Text hint = Text.translatable("hud.brassheart.exit_hint");
+        ctx.drawTextWithShadow(tr, hint, x + w - tr.getWidth(hint), y, COL_HINT);
+
+        int by0 = y + 12;
+        bar(ctx, tr, x, by0, w, "hud.brassheart.pressure", ClientMech.pressure, ClientMech.maxPressure(), COL_PRESSURE);
+        bar(ctx, tr, x, by0 + 15, w, "hud.brassheart.heat", ClientMech.heat, MechBalance.MAX_HEAT, heatColor(ClientMech.heat / MechBalance.MAX_HEAT));
+        bar(ctx, tr, x, by0 + 30, w, "hud.brassheart.durability", ClientMech.durability, ClientMech.maxDurability(), COL_DURABILITY);
 
         // 状态行
-        int sy = y + 46;
+        int sy = y + 58;
         if (ClientMech.overheated) {
             ctx.drawTextWithShadow(tr, Text.translatable("hud.brassheart.overheated"), x, sy, 0xFFFF4A3A);
         } else if (ClientMech.venting) {
@@ -64,10 +75,10 @@ public final class MechHud {
             ctx.drawTextWithShadow(tr, Text.translatable("hud.brassheart.mobile"), x, sy, 0xFFC8B894);
         }
 
-        // 升级标记
+        // 升级标记（没有升级时提示怎么升）
+        int uy = y + 70;
         if (hasUp) {
             int ux = x;
-            int uy = y + 58;
             if (ClientMech.hasSapphire()) {
                 ctx.drawTextWithShadow(tr, Text.translatable("hud.brassheart.up_sapphire"), ux, uy, 0xFF6FC8FF);
                 ux += tr.getWidth(Text.translatable("hud.brassheart.up_sapphire")) + 8;
@@ -75,28 +86,58 @@ public final class MechHud {
             if (ClientMech.hasArmor()) {
                 ctx.drawTextWithShadow(tr, Text.translatable("hud.brassheart.up_armor"), ux, uy, 0xFFE0B060);
             }
+        } else {
+            ctx.drawTextWithShadow(tr, Text.translatable("hud.brassheart.no_upgrade"), x, uy, 0xFF7E7868);
         }
 
-        // 蓄力条 / 脉冲炮冷却
+        // 蓄力条 / 脉冲炮冷却 / 护盾条（v0.5 加左侧文字标签）
         int bx = x + 34;
         int bw = w - 34 - 4;
-        int by = y + h - 8;
+        int by = y + h - 9;
+        String labelKey = null;
+        int color = 0;
+        float frac = 0f;
+        float raw = 0f;
         if (ClientMech.charge >= 0f) {
-            ctx.fill(bx, by, bx + bw, by + 4, COL_BAR_BG);
-            int fw = Math.round(bw * Math.min(1f, ClientMech.charge));
-            ctx.fill(bx, by, bx + fw, by + 4, ClientMech.charge >= 1f ? 0xFFFFFFFF : 0xFF5CE1FF);
+            labelKey = "hud.brassheart.bar_charge";
+            color = ClientMech.charge >= 1f ? 0xFFFFFFFF : 0xFF5CE1FF;
+            frac = Math.min(1f, ClientMech.charge);
+            raw = frac;
         } else if (ClientMech.pulseCd > 0f) {
-            ctx.fill(bx, by, bx + bw, by + 4, COL_BAR_BG);
-            int fw = Math.round(bw * (1f - Math.min(1f, ClientMech.pulseCd)));
-            ctx.fill(bx, by, bx + fw, by + 4, 0xFF8A6B3C);
+            labelKey = "hud.brassheart.bar_pulse_cd";
+            color = 0xFF8A6B3C;
+            frac = 1f - Math.min(1f, ClientMech.pulseCd);
+            raw = frac;
         } else if (ClientMech.shield) {
-            // v0.3 护盾剩余时间条：按 shieldFrac（已用比例）真实收缩，12 秒走完
+            labelKey = "hud.brassheart.bar_shield";
+            color = 0xFF5CE1FF;
+            frac = Math.max(0f, 1f - Math.min(1f, ClientMech.shieldFrac));
+            raw = frac;
+        }
+        if (labelKey != null) {
+            ctx.drawTextWithShadow(tr, Text.translatable(labelKey), x, by - 1, COL_TEXT);
             ctx.fill(bx, by, bx + bw, by + 4, COL_BAR_BG);
-            int fw = Math.round(bw * Math.max(0f, 1f - Math.min(1f, ClientMech.shieldFrac)));
+            int fw = Math.round(bw * Math.max(0f, Math.min(1f, raw)));
             if (fw > 0) {
-                ctx.fill(bx, by, bx + fw, by + 4, 0xFF5CE1FF);
+                ctx.fill(bx, by, bx + fw, by + 4, color);
             }
         }
+    }
+
+    /** v0.5：根据两种升级的状态返回当前机甲型号名 */
+    private static String modelKey() {
+        boolean s = ClientMech.hasSapphire();
+        boolean a = ClientMech.hasArmor();
+        if (s && a) {
+            return "hud.brassheart.model.full";
+        }
+        if (s) {
+            return "hud.brassheart.model.sapphire";
+        }
+        if (a) {
+            return "hud.brassheart.model.armor";
+        }
+        return "hud.brassheart.model.base";
     }
 
     private static void bar(DrawContext ctx, TextRenderer tr, int x, int y, int w, String labelKey, float value, float max, int color) {

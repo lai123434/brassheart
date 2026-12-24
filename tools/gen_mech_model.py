@@ -89,6 +89,11 @@ HEAD = [
     (4.75, -4.75, -1.0, 0.5, 2.0, 2.0, "brass", dict(trim="top")),                                # 13 耳轴 左
     (-2.5, -0.5, -2.5, 5.0, 1.0, 5.0, "iron", dict()),                                           # 14 脖颈
     (-3.5, -8.25, 4.25, 7.0, 6.25, 0.5, "brass", dict(riv="tb", seam=0.5)),                       # 15 后脑护板
+    # v0.6 按概念图补细节：头顶蒸汽哨阀 + 后脑冷却管
+    (-0.5, -11.75, 0.25, 1.0, 1.5, 1.0, "brass", dict(trim="top")),                               # 16 头顶蒸汽哨阀
+    (0.5, -11.0, 0.0, 0.75, 0.75, 2.75, "copper", dict(streak="h")),                              # 17 哨阀横管
+    (-5.25, -6.25, 3.0, 0.5, 3.25, 2.0, "copper", dict(streak="v")),                              # 18 后脑冷却管 右
+    (4.75, -6.25, 3.0, 0.5, 3.25, 2.0, "copper", dict(streak="v")),                               # 19 后脑冷却管 左
 ]
 
 BODY = [
@@ -105,6 +110,10 @@ BODY = [
     (-2.0, 11.5, -4.25, 4.0, 1.5, 0.5, "brass", dict(trim="top")),                                # 10 腰扣
     (-7.25, 11.5, -2.5, 1.5, 3.0, 5.0, "brass_d", dict(riv="tb")),                                # 11 胯甲 右
     (5.75, 11.5, -2.5, 1.5, 3.0, 5.0, "brass_d", dict(riv="tb")),                                 # 12 胯甲 左
+    # v0.6 按概念图补细节：腰腹青蓝发光槽（两侧铜框）
+    (-2.5, 9.75, -3.6, 0.75, 1.75, 0.5, "bronze", dict(trim="top")),                              # 13 腰腹发光槽框 右
+    (1.75, 9.75, -3.6, 0.75, 1.75, 0.5, "bronze", dict(trim="top")),                              # 14 腰腹发光槽框 左
+    (-1.75, 10.0, -3.65, 3.5, 1.25, 0.55, "gem", dict(glow="tube")),                              # 15 腰腹发光槽
 ]
 
 BOILER = [
@@ -126,6 +135,9 @@ BOILER = [
     (-6.25, 2.5, 2.75, 0.75, 1.5, 1.5, "copper", dict()),                                         # 15 回水弯头
     (5.5, 2.5, 4.0, 0.75, 5.5, 1.5, "copper", dict(streak="v")),                                  # 16 右回水管
     (5.5, 2.5, 2.75, 0.75, 1.5, 1.5, "copper", dict()),                                           # 17 回水弯头
+    # v0.6 按概念图补细节：背部两颗外露传动齿轮
+    (-5.25, 3.75, 8.5, 2.0, 2.0, 0.75, "brass", dict(riv="corners")),                             # 18 背部传动齿轮 左
+    (3.25, 6.25, 8.5, 2.0, 2.0, 0.75, "brass", dict(riv="corners")),                              # 19 背部传动齿轮 右
 ]
 
 # 手臂/腿以枢轴为局部原点书写（右臂 cx=-1.0，右腿 cx=0），左臂/左腿由 x' = -x - w 镜像生成
@@ -138,12 +150,17 @@ RIGHT_ARM = [
     (CX - 2.25, -5.25, -5.0, 1.25, 1.25, 0.75, "brass", dict(trim="top")),                        # 4 肩甲前钉
     (CX - 2.25, -5.25, 4.25, 1.25, 1.25, 0.75, "brass", dict(trim="top")),                        # 5 肩甲后钉
     (CX - 2.25, 0.5, -2.25, 4.5, 4.5, 4.5, "steel", dict()),                                      # 6 上臂
-    (CX - 2.75, 4.25, -2.75, 5.5, 1.75, 5.5, "brass", dict(riv="tb")),                            # 7 肘环
-    (CX - 2.75, 5.75, -2.75, 5.5, 4.25, 5.5, "brass", dict(riv="tb", seam=0.5)),                  # 8 前臂
-    (CX - 2.75, 5.75, -2.75, 5.5, 1.0, 5.5, "brass", dict(trim="top")),                           # 9 前臂护圈
-    (CX - 3.25, 6.75, -0.75, 0.5, 3.0, 1.5, "copper", dict(streak="v")),                          # 10 前臂外侧铜管
-    (CX - 2.25, 9.75, -2.25, 4.5, 2.25, 4.5, "iron", dict()),                                     # 11 拳套
-    (CX - 2.25, 10.0, -2.75, 4.5, 1.5, 0.5, "brass", dict(trim="top")),                           # 12 指节护板
+    (CX - 3.0, 4.0, -3.0, 6.0, 1.75, 6.0, "brass", dict(riv="tb")),                               # 7 肘环（v0.5 加大）
+    (CX - 3.25, 5.75, -3.25, 6.5, 4.75, 6.5, "brass", dict(riv="tb", seam=0.5)),                  # 8 前臂（v0.5 加粗加长）
+    (CX - 3.25, 5.75, -3.25, 6.5, 1.0, 6.5, "brass", dict(trim="top")),                           # 9 前臂护圈
+    (CX - 3.75, 6.75, -0.75, 0.5, 3.25, 1.5, "copper", dict(streak="v")),                         # 10 前臂外侧铜管
+    (CX - 3.5, 10.25, -3.5, 7.0, 3.25, 7.0, "iron", dict()),                                      # 11 大拳套（v0.5：4.5³ → 7×3.25×7）
+    (CX - 3.25, 10.75, -4.0, 6.5, 2.25, 0.75, "brass", dict(trim="top")),                         # 12 指节护板（加大）
+    (CX + 3.5, 10.5, -1.5, 1.25, 2.5, 3.0, "brass_d", dict(trim="top")),                          # 13 拇指（v0.5 新增）
+    # v0.6 按概念图补细节：前臂两条青蓝发光导管 + 肩甲前铜边
+    (CX - 2.75, 6.25, -3.65, 1.25, 3.5, 0.5, "gem", dict(glow="tube")),                           # 14 前臂发光导管 A
+    (CX + 0.5, 6.25, -3.65, 1.25, 3.5, 0.5, "gem", dict(glow="tube")),                            # 15 前臂发光导管 B
+    (CX - 2.25, -2.5, -4.75, 4.5, 1.0, 0.75, "copper", dict(streak="h")),                         # 16 肩甲前铜边
 ]
 
 RIGHT_LEG = [
@@ -162,6 +179,49 @@ RIGHT_LEG = [
 ]
 
 
+# ---------------------------------------------------------------- v0.5 升级外观部件
+# 加厚黄铜装甲（up_armor）：肩甲/胸甲/护臂/腿甲/裙甲外挂一层亮黄铜板
+ARMOR_BODY = [
+    (-6.25, 0.25, -5.5, 2.75, 5.25, 0.75, "brass", dict(riv="corners", seam=0.5)),                 # 0 胸甲外板 右
+    (3.5, 0.25, -5.5, 2.75, 5.25, 0.75, "brass", dict(riv="corners", seam=0.5)),                   # 1 胸甲外板 左
+    (-7.25, -1.5, -4.75, 14.5, 1.0, 9.5, "brass", dict(riv="tb")),                                 # 2 护颈肩圈
+    (-8.25, 11.25, -3.0, 1.5, 4.0, 6.0, "brass", dict(riv="tb")),                                  # 3 胯部外甲 右
+    (6.75, 11.25, -3.0, 1.5, 4.0, 6.0, "brass", dict(riv="tb")),                                   # 4 胯部外甲 左
+    (-2.5, 13.0, -4.25, 5.0, 2.75, 0.75, "brass", dict(riv="tb")),                                 # 5 前裙甲
+]
+ARMOR_ARM = [
+    (CX - 5.25, -5.25, -4.5, 1.25, 5.25, 9.0, "brass", dict(riv="tb", seam=0.5)),                  # 0 肩甲外板
+    (CX - 5.75, -4.25, -2.0, 0.75, 3.5, 4.0, "brass", dict(trim="top")),                           # 1 肩甲外翼
+    (CX - 4.0, 5.75, -4.0, 8.0, 4.75, 8.0, "brass", dict(riv="corners", seam=0.5)),                # 2 护臂外甲（包住前臂）
+    (CX - 4.5, 6.5, -1.25, 0.75, 3.5, 2.5, "brass", dict(trim="top")),                             # 3 护臂侧刃
+    (CX - 3.0, 10.5, 3.25, 6.0, 1.5, 0.75, "brass", dict(trim="top")),                             # 4 拳背甲
+]
+ARMOR_LEG = [
+    (-3.75, 0.75, -3.0, 1.25, 3.5, 6.0, "brass", dict(riv="tb")),                                  # 0 大腿侧甲
+    (-3.75, 5.25, -3.0, 1.0, 4.5, 6.0, "brass", dict(riv="tb")),                                   # 1 小腿外甲
+    (2.75, 5.25, -3.0, 1.0, 4.5, 6.0, "brass", dict(riv="tb")),                                    # 2 小腿内甲
+    (-2.75, 4.25, -4.25, 5.5, 2.5, 1.0, "brass", dict(trim="top")),                                # 3 加厚膝甲
+    (-2.75, 10.5, -4.75, 5.5, 1.5, 0.75, "brass", dict(trim="top")),                               # 4 靴面甲
+]
+# 蓝宝石导管（up_sapphire）：背部两根发光导管 + 锅炉顶蓝晶 + 手臂/大腿发光导管与指节晶石
+TUBE_BOILER = [
+    (-4.75, 2.0, 8.75, 1.25, 6.75, 1.25, "gem", dict(glow="tube")),                                # 0 背部左导管
+    (3.5, 2.0, 8.75, 1.25, 6.75, 1.25, "gem", dict(glow="tube")),                                  # 1 背部右导管
+    (-4.75, 8.75, 8.5, 1.25, 0.75, 1.75, "brass", dict(trim="top")),                               # 2 上接环 左
+    (3.5, 8.75, 8.5, 1.25, 0.75, 1.75, "brass", dict(trim="top")),                                 # 3 上接环 右
+    (-4.75, 1.25, 8.5, 1.25, 0.75, 1.75, "brass", dict()),                                         # 4 下接环 左
+    (3.5, 1.25, 8.5, 1.25, 0.75, 1.75, "brass", dict()),                                           # 5 下接环 右
+    (-1.25, -1.75, 4.25, 2.5, 1.0, 1.25, "gem", dict(glow="gem")),                                 # 6 锅炉顶蓝晶
+]
+TUBE_ARM = [
+    (CX - 3.0, 0.75, -0.75, 0.75, 4.0, 1.5, "gem", dict(glow="tube")),                             # 0 上臂发光导管
+    (CX - 1.25, 11.0, -4.25, 2.5, 1.75, 0.5, "gem", dict(glow="gem")),                             # 1 指节晶石
+]
+TUBE_LEG = [
+    (-0.75, 1.25, -3.25, 1.5, 2.75, 0.5, "gem", dict(glow="tube")),                                # 0 大腿前导管
+]
+
+
 def mirror_boxes(boxes):
     out = []
     for (x, y, z, w, h, d, mat, st) in boxes:
@@ -176,6 +236,7 @@ def snap_boxes(boxes):
     return out
 
 
+BASE_PART_COUNT = 7   # 前 7 个是初代机甲本体，之后的都是升级外观部件（按 ClientMech flags 条件渲染）
 PARTS = [
     ("head", 0.0, 0.0, 0.0, snap_boxes(HEAD)),
     ("body", 0.0, 0.0, 0.0, snap_boxes(BODY)),
@@ -184,6 +245,18 @@ PARTS = [
     ("left_arm", 5.0, 2.0, 0.0, mirror_boxes(snap_boxes(RIGHT_ARM))),
     ("right_leg", -1.9, 12.0, 0.0, snap_boxes(RIGHT_LEG)),
     ("left_leg", 1.9, 12.0, 0.0, mirror_boxes(snap_boxes(RIGHT_LEG))),
+    # ---- 加厚黄铜装甲
+    ("up_armor_body", 0.0, 0.0, 0.0, snap_boxes(ARMOR_BODY)),
+    ("up_armor_right_arm", -5.0, 2.0, 0.0, snap_boxes(ARMOR_ARM)),
+    ("up_armor_left_arm", 5.0, 2.0, 0.0, mirror_boxes(snap_boxes(ARMOR_ARM))),
+    ("up_armor_right_leg", -1.9, 12.0, 0.0, snap_boxes(ARMOR_LEG)),
+    ("up_armor_left_leg", 1.9, 12.0, 0.0, mirror_boxes(snap_boxes(ARMOR_LEG))),
+    # ---- 蓝宝石导管
+    ("up_sapphire_boiler", 0.0, 0.0, 0.0, snap_boxes(TUBE_BOILER)),
+    ("up_sapphire_right_arm", -5.0, 2.0, 0.0, snap_boxes(TUBE_ARM)),
+    ("up_sapphire_left_arm", 5.0, 2.0, 0.0, mirror_boxes(snap_boxes(TUBE_ARM))),
+    ("up_sapphire_right_leg", -1.9, 12.0, 0.0, snap_boxes(TUBE_LEG)),
+    ("up_sapphire_left_leg", 1.9, 12.0, 0.0, mirror_boxes(snap_boxes(TUBE_LEG))),
 ]
 
 
@@ -472,6 +545,16 @@ def paint_glow(gimg, x0, y0, rw, rh, face, glow, rng):
         out[..., 1] = np.clip(g, 0, 255)
         out[..., 2] = np.clip(b, 0, 255)
         out[..., 3] = 255
+    elif glow == "tube":
+        # v0.5 蓝宝石导管：通体发光，中央一条白热芯线 + 两侧青色辉光
+        core = np.exp(-(((xs - 0.5) / 0.26) ** 2))
+        r = 20 + 150 * core
+        g = 150 + 105 * core
+        b = 205 + 50 * core
+        out[..., 0] = np.clip(r, 0, 255)
+        out[..., 1] = np.clip(g, 0, 255)
+        out[..., 2] = np.clip(b, 0, 255)
+        out[..., 3] = 255
     elif glow == "lamp":
         core = np.exp(-(((xs - 0.5) / 0.3) ** 2 + ((ys - 0.5) / 0.3) ** 2))
         r = 40 + 180 * core
@@ -577,28 +660,24 @@ def emit_java(meta, all_items):
     lines.append("import net.minecraft.client.util.math.MatrixStack;")
     lines.append("")
     lines.append("/**")
-    lines.append(" * 蒸汽朋克机甲外甲模型 v0.4（由 tools/gen_mech_model.py 自动生成，请勿手改）。")
+    lines.append(" * 蒸汽朋克机甲外甲模型 v0.5（由 tools/gen_mech_model.py 自动生成，请勿手改）。")
     lines.append(" * %d 个 cuboid + %d×%d 贴图图集（密度 %d texel/单位），发光细节见 mech_glow.png。" % (
         len(meta), ATLAS, ATLAS, D))
     lines.append(" * 骨架枢轴与玩家原生模型一致，直接复制玩家模型的摆动角度。")
     lines.append(" */")
+    def camel(name):
+        parts_ = name.split("_")
+        return parts_[0] + "".join(p[:1].upper() + p[1:] for p in parts_[1:])
+
+    field_names = [camel(p[0]) for p in PARTS]
+    base_fields = field_names[:BASE_PART_COUNT]
     lines.append("public class MechModel extends EntityModel<AbstractClientPlayerEntity> {")
-    lines.append("    public final ModelPart head;")
-    lines.append("    public final ModelPart body;")
-    lines.append("    public final ModelPart boiler;")
-    lines.append("    public final ModelPart rightArm;")
-    lines.append("    public final ModelPart leftArm;")
-    lines.append("    public final ModelPart rightLeg;")
-    lines.append("    public final ModelPart leftLeg;")
+    for fn in field_names:
+        lines.append("    public final ModelPart %s;" % fn)
     lines.append("")
     lines.append("    public MechModel(ModelPart root) {")
-    lines.append('        this.head = root.getChild("head");')
-    lines.append('        this.body = root.getChild("body");')
-    lines.append('        this.boiler = root.getChild("boiler");')
-    lines.append('        this.rightArm = root.getChild("right_arm");')
-    lines.append('        this.leftArm = root.getChild("left_arm");')
-    lines.append('        this.rightLeg = root.getChild("right_leg");')
-    lines.append('        this.leftLeg = root.getChild("left_leg");')
+    for fn, p in zip(field_names, PARTS):
+        lines.append('        this.%s = root.getChild("%s");' % (fn, p[0]))
     lines.append("    }")
     lines.append("")
     lines.append("    public static TexturedModelData getTexturedModelData() {")
@@ -632,13 +711,9 @@ def emit_java(meta, all_items):
     lines.append("    @Override")
     lines.append("    public void render(MatrixStack matrices, VertexConsumer vertices, int light, int overlay,")
     lines.append("                       float red, float green, float blue, float alpha) {")
-    lines.append("        this.head.render(matrices, vertices, light, overlay, red, green, blue, alpha);")
-    lines.append("        this.body.render(matrices, vertices, light, overlay, red, green, blue, alpha);")
-    lines.append("        this.boiler.render(matrices, vertices, light, overlay, red, green, blue, alpha);")
-    lines.append("        this.rightArm.render(matrices, vertices, light, overlay, red, green, blue, alpha);")
-    lines.append("        this.leftArm.render(matrices, vertices, light, overlay, red, green, blue, alpha);")
-    lines.append("        this.rightLeg.render(matrices, vertices, light, overlay, red, green, blue, alpha);")
-    lines.append("        this.leftLeg.render(matrices, vertices, light, overlay, red, green, blue, alpha);")
+    lines.append("        // 只画初代本体；升级部件（upArmor*/upSapphire*）由 MechFeatureRenderer 按升级状态逐件调用 render")
+    for fn in base_fields:
+        lines.append("        this.%s.render(matrices, vertices, light, overlay, red, green, blue, alpha);" % fn)
     lines.append("    }")
     lines.append("}")
     out_java = os.path.join(JAVA_DIR, "MechModel.java")
@@ -657,7 +732,7 @@ def gather_world_boxes(all_items):
     return wb
 
 
-def render_view(meta, all_items, base, glow, yaw_deg=0.0, S=9.0, crop=None, bg_top=(46, 52, 66), bg_bot=(20, 22, 30)):
+def render_view(meta, all_items, base, glow, yaw_deg=0.0, S=9.0, crop=None, bg_top=(46, 52, 66), bg_bot=(20, 22, 30), part_filter=None):
     """
     meta[i]['uv'] 对应 all_items[i]。
     crop: None 或 (xmin, ymin, xmax, ymax) 模型世界坐标（y 向下，模型头顶约 -10.5、脚底 24.5）
@@ -736,6 +811,8 @@ def render_view(meta, all_items, base, glow, yaw_deg=0.0, S=9.0, crop=None, bg_t
     quads = []
     for i, m in enumerate(meta):
         pi, bi, (x, y, z, w, h, d, mat, sty) = all_items[i]
+        if part_filter is not None and pi not in part_filter:
+            continue
         _, px, py, pz, _ = PARTS[pi]
         x0, y0, z0 = x + px, y + py, z + pz
         x1, y1, z1 = x0 + w, y0 + h, z0 + d
@@ -765,14 +842,26 @@ def render_view(meta, all_items, base, glow, yaw_deg=0.0, S=9.0, crop=None, bg_t
     return Image.fromarray(np.clip(canvas, 0, 255).astype(np.uint8), "RGB")
 
 
+def part_indices(name_prefix):
+    return {i for i, p in enumerate(PARTS) if p[0].startswith(name_prefix)}
+
+
 def make_preview(meta, all_items, base, glow):
     os.makedirs(PREVIEW_DIR, exist_ok=True)
-    panels = []
-    panels.append(render_view(meta, all_items, base, glow, yaw_deg=0, S=8.5))
-    panels.append(render_view(meta, all_items, base, glow, yaw_deg=-38, S=8.5))
-    panels.append(render_view(meta, all_items, base, glow, yaw_deg=180, S=8.5))
+    base_ix = set(range(BASE_PART_COUNT))
+    armor_ix = base_ix | part_indices("up_armor")
+    sap_ix = base_ix | part_indices("up_sapphire")
+    full_ix = set(range(len(PARTS)))
+
+    # 1) 初代本体四视图（v0.5 拳头加大后）
+    panels = [
+        render_view(meta, all_items, base, glow, yaw_deg=0, S=8.5, part_filter=base_ix),
+        render_view(meta, all_items, base, glow, yaw_deg=-38, S=8.5, part_filter=base_ix),
+        render_view(meta, all_items, base, glow, yaw_deg=180, S=8.5, part_filter=base_ix),
+    ]
     closeup = render_view(meta, all_items, base, glow, yaw_deg=-18, S=19.0,
-                          crop=(-11.0, -11.0, 11.0, 12.5), bg_top=(40, 46, 60), bg_bot=(20, 22, 30))
+                          crop=(-11.0, -11.0, 11.0, 12.5), bg_top=(40, 46, 60), bg_bot=(20, 22, 30),
+                          part_filter=base_ix)
     gap = 10
     W = sum(p.width for p in panels) + gap * (len(panels) + 1) + closeup.width + gap
     H = max(max(p.height for p in panels), closeup.height) + gap * 2
@@ -785,7 +874,40 @@ def make_preview(meta, all_items, base, glow):
     path = os.path.join(PREVIEW_DIR, "14_brassheart_v0.4_机甲新模型.png")
     out.save(path)
     print("[preview] saved", path, out.size)
-    # 额外存一张 4x 放大贴图供检查
+
+    # 2) v0.5 四种形态图鉴：初代 / +蓝宝石导管 / +加厚黄铜装甲 / 完全体（两视角：正面偏侧 + 背面偏侧）
+    forms = [
+        ("Lv.1  STANDARD", base_ix),
+        ("Lv.2  + SAPPHIRE CONDUIT", sap_ix),
+        ("Lv.2  + BRASS ARMOR", armor_ix),
+        ("Lv.3  FULL UPGRADE", full_ix),
+    ]
+    S = 4.8
+    crop = (-15.0, -11.5, 15.0, 27.5)
+    cellw = int(math.ceil((crop[2] - crop[0]) * S))
+    cellh = int(math.ceil((crop[3] - crop[1]) * S))
+    head_h = 26
+    label_h = 22
+    g2 = 8
+    W2 = g2 + len(forms) * (cellw * 2 + g2)
+    H2 = g2 + head_h + cellh + label_h + g2
+    sheet = Image.new("RGB", (W2, H2), (14, 16, 24))
+    drw = ImageDraw.Draw(sheet)
+    for i, (label, ix) in enumerate(forms):
+        cx0 = g2 + i * (cellw * 2 + g2)
+        front = render_view(meta, all_items, base, glow, yaw_deg=-32, S=S, crop=crop, part_filter=ix,
+                            bg_top=(44, 50, 68), bg_bot=(18, 20, 28))
+        back = render_view(meta, all_items, base, glow, yaw_deg=148, S=S, crop=crop, part_filter=ix,
+                           bg_top=(36, 42, 58), bg_bot=(18, 20, 28))
+        sheet.paste(front, (cx0, g2 + head_h))
+        sheet.paste(back, (cx0 + cellw, g2 + head_h))
+        drw.rectangle([cx0, g2 + head_h + cellh, cx0 + cellw * 2, g2 + head_h + cellh + label_h], fill=(24, 27, 38))
+        drw.text((cx0 + 6, g2 + head_h + cellh + 5), label, fill=(150, 210, 230))
+    forms_path = os.path.join(PREVIEW_DIR, "17_brassheart_v0.5_机甲形态图鉴.png")
+    sheet.save(forms_path)
+    print("[preview] saved", forms_path, sheet.size)
+
+    # 贴图检查图
     Image.fromarray(base, "RGBA").resize((ATLAS // 2, ATLAS // 2), Image.NEAREST).save("/tmp/mech_atlas_half.png")
     return path
 

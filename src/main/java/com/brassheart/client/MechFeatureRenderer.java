@@ -16,13 +16,11 @@ import net.minecraft.util.Identifier;
 
 /**
  * 玩家模型外层的机甲渲染层：只有存在 MECH_MODE 效果（服务器同步）时才绘制。
- * v0.2：
- *  - 第一人称时不再绘制自己的外甲（v0.1 胸口宝石挡住右下 1/4 屏）
- *  - 锚定（ANCHORED 效果）时切换为“下锚炮台”姿态：双腿外展、双臂微张、整体下压
- * v0.4：
- *  - 新模型（97 cuboid）+ 1024×1024 高密度贴图
- *  - 第二遍用 RenderLayer.getEyes(GLOW) 画加色发光层（眼罩 / 核心宝石 / 炉栅 / 压力表 / 烟囱余烬 / 指示灯），
- *    不受场景亮度影响，夜里也能看到青色眼睛和炉火
+ * v0.2：第一人称不画自己的外甲；锚定姿态（双腿外展、双臂微张、整体下压）。
+ * v0.4：97 cuboid 新模型 + 1024² 贴图 + 加色发光层（眼罩/核心宝石/炉栅/压力表/余烬/指示灯）。
+ * v0.5：升级外观可见化 —— 逐部件渲染，按 ClientMech 的升级标记条件绘制：
+ *       · 加厚黄铜装甲（up_armor）  → upArmor* 部件：护颈肩圈、胸甲外板、肩甲外板/外翼、护臂外甲、腿甲、裙甲
+ *       · 蓝宝石导管（up_sapphire）→ upSapphire* 部件：背部两根发光导管、锅炉顶蓝晶、上臂/大腿导管、指节晶石
  */
 public class MechFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
     public static final Identifier TEXTURE = new Identifier("brassheart", "textures/entity/mech.png");
@@ -53,6 +51,17 @@ public class MechFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEnt
         this.model.leftArm.copyTransform(base.leftArm);
         this.model.rightLeg.copyTransform(base.rightLeg);
         this.model.leftLeg.copyTransform(base.leftLeg);
+        // v0.5 升级部件跟着对应肢体动
+        this.model.upArmorBody.copyTransform(base.body);
+        this.model.upArmorRightArm.copyTransform(base.rightArm);
+        this.model.upArmorLeftArm.copyTransform(base.leftArm);
+        this.model.upArmorRightLeg.copyTransform(base.rightLeg);
+        this.model.upArmorLeftLeg.copyTransform(base.leftLeg);
+        this.model.upSapphireBoiler.copyTransform(base.body);
+        this.model.upSapphireRightArm.copyTransform(base.rightArm);
+        this.model.upSapphireLeftArm.copyTransform(base.leftArm);
+        this.model.upSapphireRightLeg.copyTransform(base.rightLeg);
+        this.model.upSapphireLeftLeg.copyTransform(base.leftLeg);
 
         boolean anchored = entity.hasStatusEffect(ModEffects.ANCHORED);
         float yShift = 0f;
@@ -68,13 +77,45 @@ public class MechFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEnt
             this.model.rightArm.pitch -= 0.10F;
             yShift = -0.10F;
         }
+
+        // 自己的升级状态从客户端快照读；其他玩家（多人服）只画初代本体
+        boolean self = mc != null && entity == mc.player;
+        boolean armor = self && ClientMech.hasArmor();
+        boolean sapphire = self && ClientMech.hasSapphire();
+
         matrices.push();
         matrices.translate(0.0D, yShift, 0.0D);
         VertexConsumer vc = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(TEXTURE));
-        this.model.render(matrices, vc, light, OverlayTexture.DEFAULT_UV, 1.0F, 1.0F, 1.0F, 1.0F);
+        this.renderParts(matrices, vc, light, armor, sapphire);
         // v0.4 发光层：加色混合（EYES 管线），只画 mech_glow.png 里 alpha>0 的像素
         VertexConsumer vg = vertexConsumers.getBuffer(RenderLayer.getEyes(GLOW));
-        this.model.render(matrices, vg, light, OverlayTexture.DEFAULT_UV, 1.0F, 1.0F, 1.0F, 1.0F);
+        this.renderParts(matrices, vg, light, armor, sapphire);
         matrices.pop();
+    }
+
+    /** v0.5：逐部件渲染（初代本体 7 件 + 按升级状态追加的 10 件） */
+    private void renderParts(MatrixStack matrices, VertexConsumer vc, int light, boolean armor, boolean sapphire) {
+        final int overlay = OverlayTexture.DEFAULT_UV;
+        this.model.head.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+        this.model.body.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+        this.model.boiler.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+        this.model.rightArm.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+        this.model.leftArm.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+        this.model.rightLeg.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+        this.model.leftLeg.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+        if (armor) {
+            this.model.upArmorBody.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+            this.model.upArmorRightArm.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+            this.model.upArmorLeftArm.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+            this.model.upArmorRightLeg.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+            this.model.upArmorLeftLeg.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+        }
+        if (sapphire) {
+            this.model.upSapphireBoiler.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+            this.model.upSapphireRightArm.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+            this.model.upSapphireLeftArm.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+            this.model.upSapphireRightLeg.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+            this.model.upSapphireLeftLeg.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+        }
     }
 }

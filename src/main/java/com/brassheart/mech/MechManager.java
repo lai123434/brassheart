@@ -3,6 +3,7 @@ package com.brassheart.mech;
 import com.brassheart.BrassheartMod;
 import com.brassheart.registry.ModEffects;
 import com.brassheart.registry.ModItems;
+import net.minecraft.block.AbstractFireBlock;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
@@ -19,6 +20,9 @@ import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.network.packet.s2c.play.SubtitleS2CPacket;
+import net.minecraft.network.packet.s2c.play.TitleFadeS2CPacket;
+import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.MinecraftServer;
@@ -31,9 +35,11 @@ import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
+import net.minecraft.world.World;
 
 import java.util.UUID;
 
@@ -140,7 +146,27 @@ public final class MechManager {
         }
         d.putBoolean("shield", false);
         d.putInt("shield_ticks", 0);
+        // v0.5 新手礼包：每个存档第一次进服送 1 个机甲核心 + 2 块暗铜燃料 + 4 个铜锭（修机甲用），并弹一次上手引导
+        if (!d.getBoolean("starter_given")) {
+            d.putBoolean("starter_given", true);
+            p.giveItemStack(new ItemStack(ModItems.MECH_CORE));
+            p.giveItemStack(new ItemStack(ModItems.DARK_COPPER_FUEL, 2));
+            p.giveItemStack(new ItemStack(Items.COPPER_INGOT, 4));
+            sendStarterGuide(p);
+        }
         ModNetworking.sendSync(p, d);
+    }
+
+    /** v0.5 首次进服引导：标题 + 4 行聊天提示 */
+    public static void sendStarterGuide(ServerPlayerEntity p) {
+        p.networkHandler.sendPacket(new TitleS2CPacket(Text.translatable("msg.brassheart.guide.title")));
+        p.networkHandler.sendPacket(new SubtitleS2CPacket(Text.translatable("msg.brassheart.guide.subtitle")));
+        p.networkHandler.sendPacket(new TitleFadeS2CPacket(5, 80, 15));
+        p.sendMessage(Text.translatable("msg.brassheart.starter_kit"), false);
+        p.sendMessage(Text.translatable("msg.brassheart.guide.1"), false);
+        p.sendMessage(Text.translatable("msg.brassheart.guide.2"), false);
+        p.sendMessage(Text.translatable("msg.brassheart.guide.3"), false);
+        p.sendMessage(Text.translatable("msg.brassheart.guide.4"), false);
     }
 
     public static void onDisconnect(ServerPlayerEntity p) {
@@ -409,8 +435,27 @@ public final class MechManager {
         w.playSound(null, p.getX(), p.getY(), p.getZ(),
                 SoundEvents.ENTITY_IRON_GOLEM_REPAIR, SoundCategory.PLAYERS, 1.0F, 0.7F);
         msg(p, "msg.brassheart.enter_mech");
+        if (!d.getBoolean("guide_mech")) {
+            d.putBoolean("guide_mech", true);
+            p.sendMessage(Text.translatable("msg.brassheart.mech_guide.1"), false);
+            p.sendMessage(Text.translatable("msg.brassheart.mech_guide.2"), false);
+            p.sendMessage(Text.translatable("msg.brassheart.mech_guide.3"), false);
+        }
         ModNetworking.sendSync(p, d);
         BrassheartMod.LOGGER.info("{} 进入机甲形态", p.getName().getString());
+    }
+
+    /**
+     * v0.5 机甲核心改成“开/关”一键切换：不在机甲 → 进入；已在机甲 → 退出（无论机动还是锚定状态）。
+     * 这样除了 G 键，右键手里的机甲核心也能下机甲，解决“无法取消机甲”。
+     */
+    public static void tryToggleMech(ServerPlayerEntity p) {
+        NbtCompound d = MechData.get(p);
+        if (d.getBoolean("mech")) {
+            exitMech(p, d, false);
+        } else {
+            tryEnterMech(p);
+        }
     }
 
     public static void toggleAnchor(ServerPlayerEntity p) {
@@ -510,8 +555,8 @@ public final class MechManager {
         Vec3d muzzle = eye.add(look.multiply(1.15)).add(0, -0.25, 0);
         for (int i = 0; i < MechBalance.SHOTGUN_PELLETS; i++) {
             Vec3d dir = spread(look, MechBalance.SHOTGUN_SPREAD_DEG, w);
-            // v0.2 曳光：沿弹道撒 4 段烟 + 火花
-            for (double t = 1.0; t <= 5.0; t += 1.0) {
+            // v0.2 曳光；v0.5 射程 20 格 → 曳光跟着拉长到 14 格（步长 1.5）
+            for (double t = 1.0; t <= Math.min(14.0, MechBalance.SHOTGUN_RANGE - 2.0); t += 1.5) {
                 Vec3d tp = eye.add(dir.multiply(t));
                 w.spawnParticles(ParticleTypes.SMOKE, tp.x, tp.y, tp.z, 1, 0.0, 0.0, 0.0, 0.0);
                 if (i == 1) {
@@ -582,26 +627,136 @@ public final class MechManager {
         Vec3d eye = p.getEyePos();
         Vec3d look = p.getRotationVec(1.0F);
         Vec3d muzzle = eye.add(look.multiply(1.2)).add(0, -0.2, 0);
-        hitscan(w, p, eye, look, range, damage, 5.0);
-        // 光束粒子
-        for (double t = 1.5; t < range; t += 1.5) {
-            Vec3d pos = eye.add(look.multiply(t));
-            w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, pos.x, pos.y, pos.z, 2, 0.05, 0.05, 0.05, 0.02);
-            w.spawnParticles(ParticleTypes.END_ROD, pos.x, pos.y, pos.z, 1, 0.02, 0.02, 0.02, 0.0);
-            if (w.getBlockState(new net.minecraft.util.math.BlockPos((int) pos.x, (int) pos.y, (int) pos.z)).isSolid()) {
-                break;
-            }
-        }
-        // v0.2 枪口火光
+        // v0.6 RK 大炮：命中点爆炸（炸方块）+ 周围一圈火环 + 点燃实体
+        firePulseBlast(w, p, eye, look, range, damage, ratio);
+        // 枪口火光
         w.spawnParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, 14, 0.18, 0.18, 0.18, 0.12);
         w.spawnParticles(ParticleTypes.CLOUD, muzzle.x, muzzle.y, muzzle.z, 12, 0.2, 0.2, 0.2, 0.12);
         w.playSound(null, p.getX(), p.getY() + 1.2, p.getZ(),
-                SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.PLAYERS, 1.3F, 0.8F);
-        w.playSound(null, p.getX(), p.getY() + 1.2, p.getZ(),
-                SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.PLAYERS, 0.8F, 1.2F);
-        w.playSound(null, p.getX(), p.getY() + 1.2, p.getZ(),
                 SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 0.45F, 1.6F);
         msg(p, "msg.brassheart.pulse_fired", (int) damage);
+    }
+
+    /**
+     * v0.6 RK 大炮核心：沿着视线找命中点（实体 > 方块 > 最大射程末端），在命中点——
+     * ① 生成一次 TNT 级爆炸：真实破坏方块、范围伤害与击退，并掉落方块物品；
+     * ② 在爆炸坑外沿铺两圈火焰（半径随蓄力 3.4→5.6 格，随地形起伏自动找地表）；
+     * ③ 火环范围内的生物点燃 6 秒。
+     */
+    private static void firePulseBlast(ServerWorld w, ServerPlayerEntity p, Vec3d eye, Vec3d look,
+                                       double range, float damage, float ratio) {
+        Vec3d end = eye.add(look.multiply(range));
+        BlockHitResult bhr = w.raycast(new RaycastContext(eye, end, RaycastContext.ShapeType.COLLIDER,
+                RaycastContext.FluidHandling.NONE, p));
+        Vec3d stop = (bhr != null && bhr.getType() == HitResult.Type.BLOCK) ? bhr.getPos() : end;
+        Box stretchBox = p.getBoundingBox().stretch(look.multiply(range)).expand(1.0);
+        EntityHitResult ehr = ProjectileUtil.getEntityCollision(w, p, eye, stop, stretchBox,
+                e -> e instanceof LivingEntity && e.isAlive() && e != p && !e.isSpectator()
+                        && !(e instanceof TameableEntity t && t.isTamed())
+                        && !(e instanceof PlayerEntity other && (other.isCreative() || other.isSpectator())));
+
+        Vec3d hitPos = stop;
+        if (ehr != null && ehr.getEntity() instanceof LivingEntity le) {
+            hitPos = ehr.getPos();
+            le.damage(p.getDamageSources().playerAttack(p), damage);
+            w.spawnParticles(ParticleTypes.CRIT, hitPos.x, hitPos.y, hitPos.z, 14, 0.2, 0.2, 0.2, 0.24);
+            w.spawnParticles(ParticleTypes.DAMAGE_INDICATOR, hitPos.x, hitPos.y, hitPos.z, 4, 0.1, 0.1, 0.1, 0.1);
+        }
+        // 光束粒子（只画到命中点）
+        double beamLen = Math.max(1.5, eye.distanceTo(hitPos));
+        for (double t = 1.5; t < beamLen; t += 1.25) {
+            Vec3d pos = eye.add(look.multiply(t));
+            w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, pos.x, pos.y, pos.z, 2, 0.05, 0.05, 0.05, 0.02);
+            w.spawnParticles(ParticleTypes.END_ROD, pos.x, pos.y, pos.z, 1, 0.02, 0.02, 0.02, 0.0);
+            w.spawnParticles(ParticleTypes.FLAME, pos.x, pos.y, pos.z, 1, 0.03, 0.03, 0.03, 0.01);
+        }
+        double blastPower = MechBalance.PULSE_BLAST_POWER_MIN
+                + (MechBalance.PULSE_BLAST_POWER_MAX - MechBalance.PULSE_BLAST_POWER_MIN) * ratio;
+        double ringRadius = MechBalance.PULSE_FIRE_RING_MIN
+                + (MechBalance.PULSE_FIRE_RING_MAX - MechBalance.PULSE_FIRE_RING_MIN) * ratio;
+        BlockPos center = BlockPos.ofFloored(hitPos.x, hitPos.y, hitPos.z);
+
+        // ① 爆炸：TNT 源 —— 破坏方块并掉落物品、范围伤害与击退（黑曜石/基岩等抗爆方块自动免疫）
+        w.createExplosion(p, hitPos.x, hitPos.y, hitPos.z, (float) blastPower, World.ExplosionSourceType.TNT);
+
+        // ② 爆炸坑外沿铺两圈火：内圈 R、外圈 R+0.9；沿地表逐点找可点燃位置
+        int pts = MechBalance.PULSE_FIRE_RING_POINTS;
+        int placed = 0;
+        for (int ring = 0; ring < 2; ring++) {
+            double rr = ringRadius + ring * 0.9;
+            for (int i = 0; i < pts; i++) {
+                double a = (Math.PI * 2.0 * i) / pts + ring * 0.11;
+                int x = (int) Math.floor(hitPos.x + Math.cos(a) * rr);
+                int z = (int) Math.floor(hitPos.z + Math.sin(a) * rr);
+                BlockPos fp = findFireSpot(w, x, center.getY(), z, 4);
+                if (fp != null) {
+                    w.setBlockState(fp, AbstractFireBlock.getState(w, fp), 3);
+                    placed++;
+                    if ((i + ring) % 4 == 0) {
+                        w.spawnParticles(ParticleTypes.FLAME, fp.getX() + 0.5, fp.getY() + 0.35, fp.getZ() + 0.5,
+                                3, 0.25, 0.2, 0.25, 0.01);
+                    }
+                }
+            }
+        }
+        if (placed == 0) {
+            // 空中爆炸 / 水面：退而求其次，在落点下方最近地表点一圈火
+            for (int i = 0; i < pts; i++) {
+                double a = (Math.PI * 2.0 * i) / pts;
+                int x = (int) Math.floor(hitPos.x + Math.cos(a) * ringRadius);
+                int z = (int) Math.floor(hitPos.z + Math.sin(a) * ringRadius);
+                BlockPos fp = findFireSpot(w, x, center.getY(), z, 10);
+                if (fp != null) {
+                    w.setBlockState(fp, AbstractFireBlock.getState(w, fp), 3);
+                    placed++;
+                }
+            }
+        }
+
+        // ③ 火环内的活体点燃（含被炸飞的怪；玩家也会着火，穿机甲看护甲）
+        double fireR = ringRadius + 1.0;
+        Box fireBox = new Box(hitPos.x - fireR, hitPos.y - 3.0, hitPos.z - fireR,
+                hitPos.x + fireR, hitPos.y + 3.5, hitPos.z + fireR);
+        for (LivingEntity le : w.getEntitiesByClass(LivingEntity.class, fireBox,
+                e -> e.isAlive() && !e.isSpectator())) {
+            if (le.squaredDistanceTo(hitPos) <= fireR * fireR) {
+                le.setOnFireFor(MechBalance.PULSE_FIRE_SECONDS);
+            }
+        }
+
+        // 冲击波 + 火光表现
+        w.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, hitPos.x, hitPos.y, hitPos.z, 1, 0.0, 0.0, 0.0, 0.0);
+        w.spawnParticles(ParticleTypes.FLAME, hitPos.x, hitPos.y + 0.4, hitPos.z,
+                48, ringRadius * 0.5, 0.5, ringRadius * 0.5, 0.02);
+        w.spawnParticles(ParticleTypes.LARGE_SMOKE, hitPos.x, hitPos.y + 0.6, hitPos.z,
+                26, ringRadius * 0.45, 0.5, ringRadius * 0.45, 0.03);
+        w.spawnParticles(ParticleTypes.LAVA, hitPos.x, hitPos.y + 0.4, hitPos.z, 10, 0.4, 0.3, 0.4, 0.0);
+        w.playSound(null, hitPos.x, hitPos.y, hitPos.z,
+                SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.PLAYERS, 1.7F, 0.7F);
+        w.playSound(null, hitPos.x, hitPos.y, hitPos.z,
+                SoundEvents.ENTITY_BLAZE_SHOOT, SoundCategory.PLAYERS, 1.1F, 0.6F);
+        w.playSound(null, hitPos.x, hitPos.y, hitPos.z,
+                SoundEvents.ITEM_FIRECHARGE_USE, SoundCategory.PLAYERS, 0.9F, 0.8F);
+    }
+
+    /** 在 (x, z) 附近上下找一块「下方是实心方块、上方是空气」的位置用于点火。 */
+    private static BlockPos findFireSpot(ServerWorld w, int x, int centerY, int z, int dyRange) {
+        BlockPos.Mutable mp = new BlockPos.Mutable(x, centerY, z);
+        for (int dy = dyRange; dy >= -dyRange; dy--) {
+            mp.set(x, centerY + dy, z);
+            if (w.isAir(mp)) {
+                continue;
+            }
+            if (!w.getBlockState(mp).isSolidBlock(w, mp)) {
+                continue;
+            }
+            BlockPos above = mp.up();
+            if (w.isAir(above)) {
+                return above.toImmutable();
+            }
+            return null; // 撞到天花板/树叶下层，不往更深处找
+        }
+        return null;
     }
 
     /** v0.2 液压拳：机动形态左键，近距离重拳 + 击退 */
@@ -638,7 +793,7 @@ public final class MechManager {
         Vec3d eye = p.getEyePos();
         Vec3d look = p.getRotationVec(1.0F);
         Vec3d end = eye.add(look.multiply(MechBalance.PUNCH_RANGE));
-        Box box = p.getBoundingBox().stretch(look.multiply(MechBalance.PUNCH_RANGE + 0.5)).expand(0.6);
+        Box box = p.getBoundingBox().stretch(look.multiply(MechBalance.PUNCH_RANGE + 0.5)).expand(MechBalance.PUNCH_BOX_EXPAND);
         EntityHitResult ehr = ProjectileUtil.getEntityCollision(w, p, eye, end, box,
                 e -> e instanceof LivingEntity && e.isAlive() && e != p && !e.isSpectator()
                         && !(e instanceof TameableEntity t && t.isTamed())
@@ -670,7 +825,7 @@ public final class MechManager {
             w.playSound(null, le.getX(), le.getY(), le.getZ(),
                     SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.PLAYERS, 0.6F, 1.1F);
         } else {
-            Vec3d mp = eye.add(look.multiply(1.5));
+            Vec3d mp = eye.add(look.multiply(2.2));
             w.spawnParticles(ParticleTypes.SMOKE, mp.x, mp.y - 0.4, mp.z, 5, 0.12, 0.12, 0.12, 0.03);
             w.playSound(null, p.getX(), p.getY() + 1.0, p.getZ(),
                     SoundEvents.ENTITY_IRON_GOLEM_STEP, SoundCategory.PLAYERS, 0.45F, 1.5F);

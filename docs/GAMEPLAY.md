@@ -1,6 +1,6 @@
 # 《铜芯》Brassheart · 玩法手册
 
-> 适用于 **v0.4.1**（Minecraft 1.20.1 · Fabric）。数值与 [`MechBalance.java`](../src/main/java/com/brassheart/mech/MechBalance.java) 同步。
+> 适用于 **v0.6.0**（Minecraft 1.20.1 · Fabric）。数值与 [`MechBalance.java`](../src/main/java/com/brassheart/mech/MechBalance.java) 同步。
 
 ---
 
@@ -37,7 +37,7 @@
 | 状态 | 进入条件 | 效果 |
 |---|---|---|
 | **机动形态** | 右键机甲核心 | 移速 ×0.75、护甲 +12、击退抗性 +1.0、不溺水、1 格自动跨步、左键 = 液压拳 |
-| **锚定形态** | 机动 / 锚定时按 **V**（需站在地面） | 位置锁死（偏离 >0.3 格会被拉回）、速度归零、免击退；解锁左键霰弹炮与长按 R 脉冲炮；模型切换为双腿外展姿态 |
+| **锚定形态** | 机动 / 锚定时按 **V**（需站在地面） | 位置锁死（偏离 >0.3 格会被拉回）、速度归零、免击退；解锁左键蒸汽霰弹炮与长按 R 的 **RK 大炮**；模型切换为双腿外展姿态 |
 | **泄压中** | 按 **Z**（温度 > 0 时才生效） | 开阀瞬间一圈 4.5 格蒸汽爆发；之后 1.25 温/tick 降温，最长 100 tick；期间武器锁定、禁蓄力、自动收起护盾 |
 | **过热** | 温度达到 100 | 武器锁闭、每 tick −0.02 耐久、每 0.5 秒 3.5 格内敌对生物 2 点魔法伤害；温度 < 40 自动解除 |
 | **护盾展开** | 按 **B** | 挡下所有弹射物；每 tick −0.4 气压（8/秒），最长 240 tick；期间禁开火/禁蓄力/禁液压拳；气压耗尽、过热或泄压时强制收起 |
@@ -46,6 +46,7 @@
 **其他细则**
 
 - 收锚、下机甲、重生、退出重进都会自动关闭护盾并中断蓄力。
+- 下机甲有两条路：按 **G**，或在机甲形态下手持**机甲核心再右键一次**（`tryToggleMech`），两者都保留耐久与气压。
 - 退出重进不保留锚定（`onJoin` 强制收锚）；死亡重生后形态重置，但耐久（若 >0）与升级保留；若耐久为 0 则重生时回满。
 - 锚定状态下不能移动；想调整站位就按 V 收锚，走过去再按 V。
 
@@ -104,42 +105,58 @@
 
 | 属性 | 数值 |
 |---|---|
-| 弹丸 | 3 |
-| 单发伤害 | 4（全中 12） |
-| 射程 | 12 格（hitscan） |
-| 散布 | 6° |
+| 弹丸 | 4 |
+| 单发伤害 | 4.5（全中 18） |
+| 射程 | 20 格（hitscan） |
+| 散布 | 7° |
 | 冷却 | 10 tick（0.5 秒） |
 | 耗气 | 5 |
 | 升温 | 3 |
 
 - 每次开火枪口喷出 FLAME / CLOUD / LAVA 粒子与 BLAZE_SHOOT 声。
-- 近战距离内 3 发全中相当于 12 伤/发，两发带走一只普通僵尸；远距离则受到散布影响。
+- 近距离 4 发全中相当于 18 伤/发；远距离则受到散布影响。
 - 锚定后左键不会破坏方块或攻击实体的原版逻辑（客户端拦截并转发为开火动作）。
+- **v0.6.0 未改动霰弹炮**（v0.5.0 起就是上表数值）。
 
-### 4.2 黄铜脉冲炮（锚定 · 长按 R）
+### 4.2 RK 大炮（黄铜脉冲炮重做 · 锚定 · 长按 R）
+
+> 玩家原话：「大炮不只能打动物，还能打方块爆炸以及范围着火周围一圈着点火焰，它都叫大炮了不能只打动物。」——v0.6.0 起它就是真正的**大炮**：拆墙、开路、烧一片。
 
 | 属性 | 数值 |
 |---|---|
-| 最短蓄力 | 10 tick（0.5 秒），低于此松开取消 |
-| 满蓄力 | 50 tick（2.5 秒） |
-| 伤害 | 8 → 20（线性） |
-| 射程 | 20 → 40 格（线性） |
-| 冷却 | 160 tick（8 秒） |
+| 最短蓄力 | 5 tick（0.25 秒），低于此松开取消 |
+| 满蓄力 | 24 tick（1.2 秒） |
+| 直击伤害（命中生物） | 10 → 24（按蓄力线性） |
+| 射程 | 32 → 64 格（按蓄力线性） |
+| **爆炸威力（炸方块）** | **1.0 → 2.3**（按蓄力线性；TNT 级爆炸，真实破坏方块 + 掉落 + 范围伤害与击退） |
+| **火环半径** | **3.4 → 5.6 格**（双环：内圈 `R` + 外圈 `R+0.9`，每圈 30 个采样点） |
+| **点燃** | 火环 `R+1` 格内所有活体**着火 6 秒** |
+| 冷却 | 100 tick（5 秒） |
 | 耗气 | 30（导管后 25） |
 | 升温 | 15 |
-| 导管加成 | 伤害 ×1.2（即最高 24） |
+| 导管加成 | 直击伤害 ×1.2（最高 28.8） |
 
-- 蓄力期间 HUD 面板底部显示蓄力条；蓄力中若收锚、过热、泄压或开盾 → 蓄力取消。
-- 命中时显示「脉冲炮命中：X 伤害」；未命中则没有提示。
-- 发射轨迹为 END_ROD 光束 + ELECTRIC_SPARK 电火花曳光，音效为爆炸与雷声。
+**一发炮弹的完整结算顺序**
+
+1. **找命中点**：从眼睛沿视线射线 32–64 格先找方块；途中若有活体（排除自己、旁观者、已驯服宠物、创造/旁观玩家）→ **先结算直击伤害**并以其位置为爆心；什么都没碰到 → 最大射程末端为爆心。
+2. **爆炸**：`world.createExplosion(..., 威力 1.0→2.3, TNT)` —— 炸开方块并掉落、对范围内生物造成爆炸伤害与击退。黑曜石 / 基岩等抗爆方块免疫。满蓄力能打穿 3 格厚土墙（实机炸出 3×2 大洞）。
+3. **双环火带**：以爆心为中心铺两圈火——内圈半径 `R`，外圈 `R + 0.9`；每个采样点沿地表上下 ±4 格找「实心方块上方是空气」的位置点火（撞到天花板 / 树叶下层就停）。若爆心在空中或水面（一圈都没点着），退化为在下方 ±10 格内找地表点一圈。
+4. **点燃**：半径 `R + 1` 格（爆心上下 ±3 格）内的所有活体**着火 6 秒**——被炸飞的怪、围上来的怪、以及穿机甲的你自己（护甲照常结算）。
+5. **表现**：爆炸粒子 + 48 FLAME + 26 LARGE_SMOKE + 10 LAVA；`ENTITY_GENERIC_EXPLODE`（1.7/0.7）+ `ENTITY_BLAZE_SHOOT` + `ITEM_FIRECHARGE_USE`；枪口 FLAME/CLOUD + 轰雷声；聊天提示「RK 大炮命中：X 伤害 · 爆炸炸方块 + 一圈火环」。
+
+- 蓄力期间 HUD 面板底部显示`蓄力`进度条；蓄力中若收锚、过热、泄压或开盾 → 蓄力取消。
+- 冷却期间 HUD 显示`脉冲`冷却条，提前开火会提示「脉冲炮冷却中（X 秒）」。
+- 轨迹为 END_ROD 光束 + ELECTRIC_SPARK 电火花 + FLAME 曳光，只画到命中点。
+- 火遵循原版规则：`doFireTick true` 会蔓延 / 熄灭，`doFireTick false` 时永久燃烧；`mobGriefing false` 时爆炸不破坏方块（但仍伤怪、点火）。
 
 ### 4.3 液压拳（机动 · 左键）
 
 | 属性 | 数值 |
 |---|---|
-| 伤害 | 7 |
-| 射程 | 3.2 格（hitscan） |
-| 击退 | 1.25（带抬升） |
+| 伤害 | 9 |
+| 射程 | 4.5 格（hitscan） |
+| 击退 | 1.35（带抬升） |
+| 命中盒扩张 | 0.85（大拳套更好命中） |
 | 冷却 | 20 tick（1 秒） |
 | 耗气 | 6 |
 | 升温 | 2 |
@@ -191,6 +208,7 @@
 | 加厚黄铜装甲 | `brassheart:brass_plating` | 1 | 稀有 | 永久升级（耐久/护甲） |
 | 烟雾弹 | `brassheart:smoke_bomb` | 16 | 普通 | 投掷烟幕 |
 | 蒸汽雷 | `brassheart:steam_mine` | 64 | 普通 | 放置陷阱方块 |
+| 黄铜决斗场蓝图 | `brassheart:arena_blueprint` | 4 | 稀有 | 右键一键生成 33×33 黄铜决斗场 |
 | 黄铜块 | `brassheart:brass_block` | 64 | 普通 | 储存方块（9↔1） |
 
 **配方表**
@@ -207,6 +225,23 @@
 | 加厚黄铜装甲 ×1 | 黄铜锭 ×4 + 铜块 ×1（` B /BCB/ B `） |
 | 烟雾弹 ×2 | 火药 ×2 + 木炭 ×2 + 铜齿轮 ×1（` P /CGC/ P `） |
 | 蒸汽雷 ×2 | 黄铜锭 ×3 + 铜齿轮 ×1 + 火药 ×1（` B /BGB/ P `） |
+| 黄铜决斗场蓝图 ×1 | 黄铜锭 ×2 + 纸 ×2 + 铜齿轮 ×1（` B /PGP/ B `） |
+
+### 5.1 黄铜决斗场蓝图 `brassheart:arena_blueprint`（v0.5）
+
+右键以**玩家脚下方块为中心**生成 **33×33** 机甲决斗场（`RADIUS=16`）：
+
+| 部位 | 做法 |
+|---|---|
+| 地基 | 地板下方 3 层石砖，把不平的地面垫平 |
+| 地板（y0−1） | 抛光黑石主体；最外圈黄铜（大门处换凿纹黑石）；内一圈凿纹黑石；中心 `cheb≤2`：正中海晶灯 + 黄铜环 + 石砖；中圈 `cheb=8` 石砖环线 + 四向海晶灯；中央黄铜十字 + 斜线纹 |
+| 围墙（cheb=16） | 3 格高：底黄铜 / 中凿纹黑石 / 顶黄铜；四面正中 `|d|≤1` 留 3 格宽**大门**；门两侧 `|d|=2` 各 5 格黄铜门柱 + 海晶灯（6 格高）；四角黄铜柱 7 格 + 凿纹 1 格 + 海晶灯 = **9 格高灯塔** |
+| 清场 | 场地上方 **12 格**清成空气 |
+| 高度保护 | 离世界顶不够（`y0+12+10 > topY`）→「这里太靠近世界顶部，放不下决斗场（上方需要 22 格空间）」；太靠近底部同理拒绝 |
+| 提示 | 「【黄铜决斗场】已生成：33×33、3 格围墙 + 四面大门 + 灯塔。叫上朋友或放出怪物来一场机甲决斗吧！」 |
+
+- ⚠️ **会覆盖范围内的地形和建筑**，请在空地使用（工具提示里也写了）。
+- 生成时 60 CLOUD + 40 ELECTRIC_SPARK 粒子、信标激活 + 铁砧落地声；建造耗时记入服务器日志。
 
 ---
 
@@ -259,38 +294,44 @@
 | 场景 | 做法 |
 |---|---|
 | 群怪压制 | 烟雾弹 → 蒸汽雷放烟中央 → 退到烟外按 V 锚定，等怪进烟引爆，霰弹清残血 |
-| 单体精英 | 满蓄力脉冲（20 伤）→ 立即 Z 泄压（清热 + 击退贴脸怪）→ 霰弹收尾 |
+| 单体精英 | 满蓄力 RK 大炮（24 直击 + 爆炸 + 6 秒点燃）→ 立即 Z 泄压（清热 + 击退贴脸怪）→ 霰弹收尾 |
+| 拆墙 / 打掩体 | 长按 R 满蓄力瞄准墙根：威力 2.3 炸穿 3 格厚土墙（实机 3×2 大洞），树后的苦力怕、屋里的骷髅直接暴露在火环里 |
 | 远程对射 | 开 B 蒸汽护盾挡箭，同时当"盾墙"；等箭雨停再关盾回击 |
-| 被贴脸 | 液压拳击飞 → 后退 → V 锚定开霰弹 |
+| 被贴脸 | 液压拳击飞（4.5 格）→ 后退 → V 锚定开霰弹 |
 | 长时间跑图 | 下机甲 G（移速恢复正常）；机甲内走图只有 0.75× 速，但抗揍、不溺水 |
 | 省气压 | 背包常备煤；气压 < 5 时停火等自动添煤；暗铜燃料块 120 气压适合 Boss 战前补满 |
-| 防背伤 | 锚定前背靠墙或角落，避免 ×1.5 的背伤 |
+| 防背伤 | 锚定前背靠墙或角落（决斗场 3 格黄铜围墙刚好），避免 ×1.5 的背伤 |
 
 **温度管理速查**
 
 | 动作 | 升温 | 相当于自然散热多久 |
 |---|---|---|
 | 1 发霰弹 | +3 | 2.5 秒 |
-| 1 发满蓄力脉冲 | +15 | 12.5 秒 |
+| 1 发满蓄力 RK 大炮 | +15 | 12.5 秒 |
 | 1 次液压拳 | +2 | 1.7 秒 |
 
 ---
 
 ## 9. HUD 与提示
 
-- **左上角面板**：气压（青色）、温度（黄→红）、耐久（铜色）三条 + 状态行 + 蓄力条。
-- **状态行优先级**：`过热` > `泄压中` > `护盾展开` > `已锚定` > `机动形态`。
+- **左上角面板**（v0.5 改版）：
+  - 标题行：机甲型号 `初代机甲 · 标准型` / `Lv.2 蓝宝石型` / `Lv.2 重装型` / `Lv.3 完全体机甲`，右上角常驻 `G / 核心 下机甲`；
+  - 三条资源条：气压（青色）、温度（黄→红）、耐久（铜色）+ 状态行；
+  - 升级标签 `◆蓝宝石导管` `◆加厚装甲`（没装任何升级时显示「未装配升级 · 用升级件右键」）；
+  - 底部进度条带文字标签：`蓄力`（长按 R）、`脉冲`（RK 大炮冷却）、`护盾`（剩余时间）。
+- **状态行优先级**：`过热` > `泄压中` > `护盾展开` > `已锚定（左键霰弹 / 长按 R 脉冲）` > `机动形态（左键液压拳 / V 锚定）`。
 - **状态效果图标**：`机甲形态`、`锚定`（带图标，F1 隐藏界面时也按原版机制处理）。
-- **聊天栏提示**：进入/退出机甲、锚定/收锚、升级安装、护盾开关与挡下弹射物、脉冲命中伤害、背伤提示、维修结果、过热警报等。
+- **聊天栏提示**：进入/退出机甲、锚定/收锚、升级安装、护盾开关与挡下弹射物、RK 大炮命中与爆炸、背伤提示、维修结果、过热警报等。
+- **新手引导（v0.5）**：每个存档第一次进入世界时——标题「《铜芯》Brassheart」+ 副标题「右键「机甲核心」上机甲 · 按 G 或再右键核心下机甲」，送**新手礼包**（机甲核心 ×1、暗铜燃料块 ×2、铜锭 ×4），随后 4 条聊天指南（上机甲 / 锚定与 RK 大炮 / 机动形态技能 / 升级与决斗场蓝图）；首次进入机甲形态再发 3 条操作提示。每个存档只发一次（NBT `starter_given` / `guide_mech`）。
 
 ---
 
 ## 10. 数据存储与多人
 
-- 玩家数据：`fabric-data-attachment-api-v1` 的玩家 NBT 附件 `brassheart:mech`，字段包括 `mech`、`anchored`、`overheated`、`vent`、`shield`、`shield_ticks`、`pressure`、`heat`、`durability`、`charging`、`pulse_cd`、`shot_cd`、`punch_cd`、`needs_refill`、`up_sapphire`、`up_armor`、锚点 `ax/ay/az`。
+- 玩家数据：`fabric-data-attachment-api-v1` 的玩家 NBT 附件 `brassheart:mech`，字段包括 `mech`、`anchored`、`overheated`、`vent`、`shield`、`shield_ticks`、`pressure`、`heat`、`durability`、`charging`、`pulse_cd`、`shot_cd`、`punch_cd`、`needs_refill`、`up_sapphire`、`up_armor`、锚点 `ax/ay/az`；v0.5 新增 `starter_given`、`guide_mech`（新手礼包 / 首次上机甲引导是否已发）。
 - 世界数据：`data/brassheart_smoke_clouds.dat`（烟雾云列表）。
-- 网络通道：`brassheart:action`（C2S：1 锚定 / 2 泄压 / 3 下机甲 / 4 霰弹 / 5 蓄力开始 / 6 蓄力结束 / 7 护盾 / 8 液压拳）、`brassheart:sync`（S2C：状态快照，每 2 tick 同步一次）。
-- 设计上支持多人各自独立使用（每个玩家独立 NBT）；烟雾云为世界级共享，对范围内所有 `Monster` 生效。
+- 网络通道：`brassheart:action`（C2S：1 锚定 / 2 泄压 / 3 下机甲 / 4 霰弹 / 5 蓄力开始 / 6 蓄力结束 / 7 护盾 / 8 液压拳）、`brassheart:sync`（S2C：状态快照，每 2 tick 同步一次；v0.5 未改协议，仅 HUD 侧新增型号与标签显示）。
+- 设计上支持多人各自独立使用（每个玩家独立 NBT）；烟雾云为世界级共享，对范围内所有 `Monster` 生效；决斗场蓝图生成的是真实世界方块（服务器上所有人可见、可破坏）。
 
 ---
 
@@ -301,13 +342,16 @@
 | `MAX_PRESSURE` | 100 | `MAX_HEAT` | 100 |
 | `MAX_DURABILITY` | 100 | `START_PRESSURE` | 50 |
 | `SHOTGUN_COST` | 5 | `SHOTGUN_HEAT` | 3 |
-| `SHOTGUN_COOLDOWN` | 10 | `SHOTGUN_PELLETS` | 3 |
-| `SHOTGUN_DAMAGE` | 4 | `SHOTGUN_RANGE` | 12 |
-| `SHOTGUN_SPREAD_DEG` | 6° | `PULSE_COST` | 30 |
-| `PULSE_HEAT` | 15 | `PULSE_CHARGE_TICKS` | 50 |
-| `PULSE_MIN_TICKS` | 10 | `PULSE_COOLDOWN` | 160 |
-| `PULSE_MIN_DAMAGE` | 8 | `PULSE_MAX_DAMAGE` | 20 |
-| `PULSE_MIN_RANGE` | 20 | `PULSE_MAX_RANGE` | 40 |
+| `SHOTGUN_COOLDOWN` | 10 | `SHOTGUN_PELLETS` | 4 |
+| `SHOTGUN_DAMAGE` | 4.5 | `SHOTGUN_RANGE` | 20 |
+| `SHOTGUN_SPREAD_DEG` | 7° | `PULSE_COST` | 30 |
+| `PULSE_HEAT` | 15 | `PULSE_CHARGE_TICKS` | 24 |
+| `PULSE_MIN_TICKS` | 5 | `PULSE_COOLDOWN` | 100 |
+| `PULSE_MIN_DAMAGE` | 10 | `PULSE_MAX_DAMAGE` | 24 |
+| `PULSE_MIN_RANGE` | 32 | `PULSE_MAX_RANGE` | 64 |
+| `PULSE_BLAST_POWER_MIN` | 1.0 | `PULSE_BLAST_POWER_MAX` | 2.3 |
+| `PULSE_FIRE_RING_MIN` | 3.4 | `PULSE_FIRE_RING_MAX` | 5.6 |
+| `PULSE_FIRE_SECONDS` | 6 | `PULSE_FIRE_RING_POINTS` | 30 |
 | `FUEL_COAL` | 40 | `FUEL_CHARCOAL` | 32 |
 | `FUEL_DARK_COPPER` | 120 | `FUEL_BURN_RATE` | 0.4 / tick |
 | `COOL_NATURAL` | 0.06 / tick | `COOL_OVERHEAT_NATURAL` | 0.03 / tick |
@@ -319,20 +363,23 @@
 | `VENT_BURST_SELF_PUSH` | 0.45 | `SHIELD_COST_PER_TICK` | 0.4 |
 | `SHIELD_MAX_TICKS` | 240 | `SHIELD_RADIUS` | 1.25 |
 | `PUNCH_COST` | 6 | `PUNCH_HEAT` | 2 |
-| `PUNCH_COOLDOWN` | 20 | `PUNCH_DAMAGE` | 7 |
-| `PUNCH_RANGE` | 3.2 | `PUNCH_KNOCKBACK` | 1.25 |
-| `UPGRADE_PRESSURE_BONUS` | 25 | `SAPPHIRE_PULSE_COST` | 25 |
-| `SAPPHIRE_PULSE_DAMAGE_MULT` | 1.2 | `UPGRADE_DURABILITY_BONUS` | 25 |
-| `UPGRADE_ARMOR_BONUS` | 4 | `MINE_ARM_TICKS` | 20 |
-| `MINE_TRIGGER_RADIUS` | 2.2 | `MINE_BLAST_RADIUS` | 4.0 |
-| `MINE_DAMAGE` | 9 | `MINE_KNOCKBACK` | 1.1 |
-| `SMOKE_RADIUS` | 4.5 | `SMOKE_DURATION` | 160 |
-| `SMOKE_EFFECT_INTERVAL` | 10 | `SMOKE_BLIND_TICKS` | 70 |
-| `SMOKE_SLOW_TICKS` | 50 | `MINE_SMOKE_RADIUS_BONUS` | 1.5 |
-| `MINE_SMOKE_DAMAGE_BONUS` | 4 | `BACKSTAB_MULT` | 1.5 |
-| `REPAIR_COPPER` | 10 | `REPAIR_BRASS` | 15 |
-| `MECH_SPEED_MULT` | −0.25（×0.75） | `MECH_ARMOR` | 12 |
-| `MECH_KNOCKBACK_RESIST` | 1.0 | `EJECT_RESIST_TICKS` | 60 |
+| `PUNCH_COOLDOWN` | 20 | `PUNCH_DAMAGE` | 9 |
+| `PUNCH_RANGE` | 4.5 | `PUNCH_KNOCKBACK` | 1.35 |
+| `PUNCH_BOX_EXPAND` | 0.85 | `UPGRADE_PRESSURE_BONUS` | 25 |
+| `SAPPHIRE_PULSE_COST` | 25 | `SAPPHIRE_PULSE_DAMAGE_MULT` | 1.2 |
+| `UPGRADE_DURABILITY_BONUS` | 25 | `UPGRADE_ARMOR_BONUS` | 4 |
+| `MINE_ARM_TICKS` | 20 | `MINE_TRIGGER_RADIUS` | 2.2 |
+| `MINE_BLAST_RADIUS` | 4.0 | `MINE_DAMAGE` | 9 |
+| `MINE_KNOCKBACK` | 1.1 | `SMOKE_RADIUS` | 4.5 |
+| `SMOKE_DURATION` | 160 | `SMOKE_EFFECT_INTERVAL` | 10 |
+| `SMOKE_BLIND_TICKS` | 70 | `SMOKE_SLOW_TICKS` | 50 |
+| `MINE_SMOKE_RADIUS_BONUS` | 1.5 | `MINE_SMOKE_DAMAGE_BONUS` | 4 |
+| `BACKSTAB_MULT` | 1.5 | `REPAIR_COPPER` | 10 |
+| `REPAIR_BRASS` | 15 | `MECH_SPEED_MULT` | −0.25（×0.75） |
+| `MECH_ARMOR` | 12 | `MECH_KNOCKBACK_RESIST` | 1.0 |
+| `EJECT_RESIST_TICKS` | 60 | | |
+
+> v0.5 相对 v0.4.1 的数值变化：`SHOTGUN_PELLETS` 3→4、`SHOTGUN_DAMAGE` 4→4.5、`SHOTGUN_RANGE` 12→20、`SHOTGUN_SPREAD_DEG` 6→7；`PULSE_CHARGE_TICKS` 50→24、`PULSE_MIN_TICKS` 10→5、`PULSE_COOLDOWN` 160→100、`PULSE_MIN_DAMAGE` 8→10、`PULSE_MAX_DAMAGE` 20→24、`PULSE_MIN_RANGE` 20→32、`PULSE_MAX_RANGE` 40→64；`PUNCH_DAMAGE` 7→9、`PUNCH_RANGE` 3.2→4.5、`PUNCH_KNOCKBACK` 1.25→1.35（新增 `PUNCH_BOX_EXPAND` 0.85）；v0.6 新增 6 个 `PULSE_BLAST_*` / `PULSE_FIRE_*` 常量。
 
 ---
 
@@ -351,7 +398,7 @@ A：0.2.1 起正常下机甲保留真实气压；只有**解体**后再点火才
 A：设计如此——第一人称隐藏自身外甲避免挡视野；按 F5 切到第三人称可以看到完整模型与发光层。
 
 **Q：武器打不出伤害 / 提示"先按 V 下锚才能开火"？**
-A：霰弹炮和脉冲炮只能在锚定形态使用；机动形态左键是液压拳。按 V 下锚（必须站在地面）。
+A：蒸汽霰弹炮和 RK 大炮只能在锚定形态使用；机动形态左键是液压拳。按 V 下锚（必须站在地面）。
 
 **Q：机甲碎了怎么办？**
 A：捡回心态。手持铜锭或黄铜锭**潜行 + 右键**，每次 +10/+15 耐久；修到 >0 后右键机甲核心即可重新点火（耐久不补满，气压补到 50）。
@@ -360,7 +407,16 @@ A：捡回心态。手持铜锭或黄铜锭**潜行 + 右键**，每次 +10/+15 
 A：烟雾只对 `Monster` 类生物生效（僵尸、骷髅、尸壳、苦力怕等原版敌对生物）；对玩家和部分模组自定义敌人生效情况取决于它们是否继承 `Monster`。烟对蒸汽雷的增幅则是无条件的。
 
 **Q：蓝宝石怎么获得？**
-A：目前只能在创造物品栏或 `/give` 获取。v0.5 计划加入专属机械怪掉落（铜齿轮 / 锅炉核心 / 蓝宝石碎片）。
+A：目前只能在创造物品栏或 `/give` 获取。v0.7 计划加入专属机械怪掉落（铜齿轮 / 锅炉核心 / 蓝宝石碎片）。
+
+**Q：RK 大炮会把我的房子炸了吗？能关掉炸方块吗？**
+A：会。RK 大炮的爆炸是原版 TNT 源（`World.ExplosionSourceType.TNT`），满蓄力威力 2.3，瞄准哪里就炸哪里。不想破坏地形可以：① 对空 / 对水面打（火环会退化到下方地表，但爆炸仍然发生）；② 让服务器或存档关掉 `mobGriefing`（`/gamerule mobGriefing false`）——爆炸不再破坏方块，但伤害与点燃照旧；③ 别对着家打。火环同样遵循 `doFireTick`：`false` 时火不会蔓延也不会熄灭。
+
+**Q：为什么 RK 大炮打完地上只有爆炸坑、没有火？**
+A：火环是沿地表找「实心方块上方是空气」的位置点的，半径 3.4–5.6 格（蓄力越满越远）。如果爆心在空中会退化到下方 10 格内找地表；如果爆心悬在深坑正中或全是水，可能一个火点都找不到。另外 `doFireTick true` 时火会自己慢慢熄灭（几秒），想留住火就看好时机。
+
+**Q：黄铜决斗场蓝图怎么用？会覆盖我的房子吗？**
+A：站在平地上右键即可，以脚下为中心生成 33×33 决斗场并清空上方 12 格。**会覆盖范围内（含上空 12 格）的地形、树木与建筑**，请到空地使用；上方需要 22 格空间、下方需要 5 格余量，否则会提示放不下。
 
 **Q：支持服务器吗？**
 A：支持（服务端 + 客户端都需要安装）。数据均在服务端计算，客户端只负责按键、HUD 与渲染。

@@ -36,6 +36,7 @@ public final class ModItemGroups {
                     entries.add(ModBlocks.BRASS_BLOCK);
                     entries.add(ModBlocks.STEAM_MINE);
                     entries.add(ModItems.SMOKE_BOMB);
+                    entries.add(ModItems.ARENA_BLUEPRINT);
                 })
                 .build());
     }
