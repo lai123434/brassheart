@@ -60,6 +60,10 @@ public final class MechManager {
     // ------------------------------------------------------------------ 事件入口
 
     public static void tickServer(MinecraftServer server) {
+        // v0.8：每个存档 tick 从 0 开始——清掉上一个世界残留的副武器模拟体
+        if (server.getTicks() == 0) {
+            SecondaryManager.clearAll();
+        }
         for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
             try {
                 tickPlayer(p);
@@ -67,6 +71,8 @@ public final class MechManager {
                 BrassheartMod.LOGGER.error("tickPlayer failed for {}", p.getName().getString(), ex);
             }
         }
+        // v0.8 副武器：追踪火箭推进 / 电磁网放电
+        SecondaryManager.tick(server);
     }
 
     public static boolean onAllowDamage(LivingEntity entity, DamageSource source, float amount) {
@@ -171,6 +177,7 @@ public final class MechManager {
         p.sendMessage(Text.translatable("msg.brassheart.guide.3"), false);
         p.sendMessage(Text.translatable("msg.brassheart.guide.4"), false);
         p.sendMessage(Text.translatable("msg.brassheart.guide.5"), false);
+        p.sendMessage(Text.translatable("msg.brassheart.guide.6"), false);
     }
 
     public static void onDisconnect(ServerPlayerEntity p) {
@@ -192,6 +199,8 @@ public final class MechManager {
         d.putInt("charging", -1);
         d.putInt("vent", 0);
         d.putBoolean("overheated", false);
+        d.putInt("rocket_cd", 0);
+        d.putInt("net_cd", 0);
         if (d.getFloat("durability") <= 0f) {
             d.putFloat("durability", maxDurability(d));
         }
@@ -244,12 +253,20 @@ public final class MechManager {
         if (d.getInt("punch_cd") > 0) {
             d.putInt("punch_cd", d.getInt("punch_cd") - 1);
         }
+        // v0.8 副武器冷却
+        if (d.getInt("rocket_cd") > 0) {
+            d.putInt("rocket_cd", d.getInt("rocket_cd") - 1);
+        }
+        if (d.getInt("net_cd") > 0) {
+            d.putInt("net_cd", d.getInt("net_cd") - 1);
+        }
 
         // 泄压阀 / 自然冷却
         int vent = d.getInt("vent");
         float heat = d.getFloat("heat");
+        boolean condenser = d.getBoolean("up_condenser");
         if (vent > 0) {
-            heat = Math.max(0f, heat - MechBalance.COOL_VENT);
+            heat = Math.max(0f, heat - MechBalance.COOL_VENT * (condenser ? MechBalance.CONDENSER_COOL_VENT_MULT : 1f));
             vent -= 1;
             d.putFloat("heat", heat);
             d.putInt("vent", vent);
@@ -266,6 +283,9 @@ public final class MechManager {
             }
         } else if (heat > 0f) {
             float rate = d.getBoolean("overheated") ? MechBalance.COOL_OVERHEAT_NATURAL : MechBalance.COOL_NATURAL;
+            if (condenser) {
+                rate *= MechBalance.CONDENSER_COOL_NATURAL_MULT; // v0.8 高压冷凝器：自然散热 +60%
+            }
             d.putFloat("heat", Math.max(0f, heat - rate));
         }
 
@@ -549,7 +569,7 @@ public final class MechManager {
 
     private static void shootShotgun(ServerPlayerEntity p) {
         NbtCompound d = MechData.get(p);
-        if (!checkWeaponsReady(p, d)) {
+        if (!weaponsReady(p, d)) {
             return;
         }
         if (d.getInt("shot_cd") > 0) {
@@ -595,7 +615,7 @@ public final class MechManager {
 
     private static void startCharge(ServerPlayerEntity p) {
         NbtCompound d = MechData.get(p);
-        if (!checkWeaponsReady(p, d)) {
+        if (!weaponsReady(p, d)) {
             return;
         }
         if (d.getInt("pulse_cd") > 0) {
@@ -616,7 +636,7 @@ public final class MechManager {
         if (charging < 0) {
             return;
         }
-        if (!checkWeaponsReady(p, d)) {
+        if (!weaponsReady(p, d)) {
             return;
         }
         if (charging < MechBalance.PULSE_MIN_TICKS) {
@@ -892,7 +912,7 @@ public final class MechManager {
         ModNetworking.sendSync(p, d);
     }
 
-    private static boolean checkWeaponsReady(ServerPlayerEntity p, NbtCompound d) {
+    public static boolean weaponsReady(ServerPlayerEntity p, NbtCompound d) {
         if (!d.getBoolean("mech")) {
             return false;
         }
@@ -916,6 +936,19 @@ public final class MechManager {
     }
 
     private static void addHeat(ServerPlayerEntity p, NbtCompound d, float add) {
+        // v0.8 高压冷凝器：一切产热 ×0.75
+        if (d.getBoolean("up_condenser")) {
+            add *= MechBalance.CONDENSER_HEAT_GAIN_MULT;
+        }
+        addHeatRaw(p, d, add);
+    }
+
+    /** v0.8：供副武器（SecondaryManager）调用的产热入口，同样吃冷凝器减免 */
+    public static void addHeatPublic(ServerPlayerEntity p, NbtCompound d, float add) {
+        addHeat(p, d, add);
+    }
+
+    private static void addHeatRaw(ServerPlayerEntity p, NbtCompound d, float add) {
         float heat = d.getFloat("heat") + add;
         if (heat >= MechBalance.MAX_HEAT) {
             heat = MechBalance.MAX_HEAT;
@@ -957,6 +990,7 @@ public final class MechManager {
         Vec3d look = p.getRotationVec(1.0F);
 
         // 蒸汽爆发：推开并灼伤周围生物（不伤玩家、不伤已驯服宠物）
+        boolean fireSynergy = false;
         Box box = p.getBoundingBox().expand(MechBalance.VENT_BURST_RADIUS);
         for (LivingEntity le : w.getEntitiesByClass(LivingEntity.class, box,
                 e -> e != p && e.isAlive() && !(e instanceof PlayerEntity)
@@ -973,7 +1007,18 @@ public final class MechManager {
                 h = new Vec3d(1, 0, 0);
             }
             h = h.normalize();
-            le.damage(p.getDamageSources().playerAttack(p), MechBalance.VENT_BURST_DAMAGE);
+            // v0.8 火 + 蒸汽联动：被蒸汽喷到的着火敌人额外灼伤 +4（熄灭并腾起一大团白汽）
+            boolean burning = le.isOnFire();
+            float burstDmg = MechBalance.VENT_BURST_DAMAGE + (burning ? MechBalance.VENT_FIRE_BONUS_DAMAGE : 0f);
+            le.damage(p.getDamageSources().playerAttack(p), burstDmg);
+            if (burning) {
+                le.extinguish();
+                fireSynergy = true;
+                w.spawnParticles(ParticleTypes.CLOUD, le.getX(), le.getY() + 1.1, le.getZ(), 16, 0.4, 0.5, 0.4, 0.08);
+                w.spawnParticles(ParticleTypes.LARGE_SMOKE, le.getX(), le.getY() + 1.3, le.getZ(), 6, 0.3, 0.4, 0.3, 0.05);
+                w.playSound(null, le.getX(), le.getY() + 1.0, le.getZ(),
+                        SoundEvents.ENTITY_GENERIC_EXTINGUISH_FIRE, SoundCategory.PLAYERS, 0.85F, 1.6F);
+            }
             if (le.isAlive()) {
                 Vec3d v = le.getVelocity();
                 le.setVelocity(v.x * 0.3 + h.x * MechBalance.VENT_BURST_KNOCKBACK, 0.36,
@@ -998,12 +1043,27 @@ public final class MechManager {
             w.spawnParticles(ParticleTypes.CLOUD, p.getX() + Math.cos(a) * 1.5, p.getY() + 1.0, p.getZ() + Math.sin(a) * 1.5,
                     1, 0.12, 0.18, 0.12, 0.08);
         }
+        // v0.8 火 + 蒸汽联动：泄压瞬间把周围 3.5 格内的地面火焰全部浇灭（RK 大炮留下的火环会被蒸汽清掉）
+        int fireOut = 0;
+        int fr = (int) Math.ceil(MechBalance.VENT_FIRE_EXTINGUISH_RADIUS);
+        BlockPos base = p.getBlockPos();
+        for (BlockPos bp : BlockPos.iterate(base.add(-fr, -1, -fr), base.add(fr, 2, fr))) {
+            if (w.getBlockState(bp).getBlock() instanceof AbstractFireBlock
+                    && bp.getSquaredDistance(p.getX(), p.getY(), p.getZ()) <= MechBalance.VENT_FIRE_EXTINGUISH_RADIUS * MechBalance.VENT_FIRE_EXTINGUISH_RADIUS) {
+                w.setBlockState(bp, net.minecraft.block.Blocks.AIR.getDefaultState(), 3);
+                w.spawnParticles(ParticleTypes.CLOUD, bp.getX() + 0.5, bp.getY() + 0.4, bp.getZ() + 0.5, 3, 0.2, 0.15, 0.2, 0.04);
+                fireOut++;
+            }
+        }
         w.spawnParticles(ParticleTypes.EXPLOSION, p.getX(), p.getY() + 1.0, p.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
         w.playSound(null, p.getX(), p.getY() + 1.2, p.getZ(),
                 SoundEvents.ENTITY_GENERIC_EXTINGUISH_FIRE, SoundCategory.PLAYERS, 1.3F, 0.7F);
         w.playSound(null, p.getX(), p.getY() + 1.2, p.getZ(),
                 SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.PLAYERS, 0.7F, 1.4F);
         msg(p, "msg.brassheart.vent_start");
+        if (fireSynergy || fireOut > 0) {
+            msg(p, "msg.brassheart.vent_steam_fire", fireOut);
+        }
         ModNetworking.sendSync(p, d);
     }
 
@@ -1024,6 +1084,18 @@ public final class MechManager {
             d.putFloat("pressure", Math.min(maxPressure(d), d.getFloat("pressure") + 15f));
             upgradeFx(p, w, SoundEvents.BLOCK_CONDUIT_ACTIVATE, ParticleTypes.ELECTRIC_SPARK);
             msg(p, "msg.brassheart.upgrade_sapphire");
+        } else if ("condenser".equals(kind)) {
+            if (d.getBoolean("up_condenser")) {
+                msg(p, "msg.brassheart.upgrade_already");
+                return true;
+            }
+            if (!p.isCreative()) {
+                stack.decrement(1);
+            }
+            d.putBoolean("up_condenser", true);
+            upgradeFx(p, w, SoundEvents.BLOCK_BEACON_ACTIVATE, ParticleTypes.SNOWFLAKE);
+            w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY() + 1.2, p.getZ(), 18, 0.5, 0.6, 0.5, 0.06);
+            msg(p, "msg.brassheart.upgrade_condenser");
         } else if ("armor".equals(kind)) {
             if (d.getBoolean("up_armor")) {
                 msg(p, "msg.brassheart.upgrade_already");
@@ -1107,6 +1179,8 @@ public final class MechManager {
             case ModNetworking.ACT_CHARGE_STOP -> releaseCharge(p);
             case ModNetworking.ACT_SHIELD -> toggleShield(p);
             case ModNetworking.ACT_PUNCH -> doPunch(p);
+            case ModNetworking.ACT_SECONDARY_SWITCH -> SecondaryManager.switchWeapon(p);
+            case ModNetworking.ACT_SECONDARY_FIRE -> SecondaryManager.fire(p);
             default -> {
             }
         }

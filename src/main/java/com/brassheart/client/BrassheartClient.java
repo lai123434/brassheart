@@ -42,11 +42,17 @@ public class BrassheartClient implements ClientModInitializer {
     /** v0.2 蒸汽护盾开关（默认 B：C/X 被原版“保存/读取快捷栏”占用，v0.2.1 起改用空闲键） */
     public static final KeyBinding KEY_SHIELD = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.brassheart.shield", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, "category.brassheart"));
+    /** v0.8 副武器切换（追踪火箭 ↔ 电磁网，默认 X） */
+    public static final KeyBinding KEY_SECONDARY_SWITCH = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.brassheart.secondary_switch", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_X, "category.brassheart"));
+    /** v0.8 副武器发射（默认 C，需锚定 + 高压冷凝器） */
+    public static final KeyBinding KEY_SECONDARY_FIRE = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.brassheart.secondary_fire", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "category.brassheart"));
 
     private static boolean pulseHeld = false;
     /** v0.2.1：边沿检测状态（锚定/泄压/下机甲/护盾）。1.20.1 的 KeyBinding.onKeyPressed 对冲突键只会把事件交给字典里“赢”的那个绑定，
      *  所以不能只信 wasPressed()——这里直接用 isPressed()（每 tick 由原版按真实键盘状态刷新）自己做上升沿检测，冲突也能触发。 */
-    private static final boolean[] keyDown = new boolean[4];
+    private static final boolean[] keyDown = new boolean[6];
 
     @Override
     public void onInitializeClient() {
@@ -64,6 +70,8 @@ public class BrassheartClient implements ClientModInitializer {
             float charge = buf.readFloat();
             float pulseCd = buf.readFloat();
             float shieldFrac = buf.readFloat();
+            int secondary = buf.readInt();
+            float secondaryCd = buf.readFloat();
             client.execute(() -> {
                 ClientMech.mech = mech;
                 ClientMech.anchored = anchored;
@@ -77,6 +85,8 @@ public class BrassheartClient implements ClientModInitializer {
                 ClientMech.charge = charge;
                 ClientMech.pulseCd = pulseCd;
                 ClientMech.shieldFrac = shieldFrac;
+                ClientMech.secondary = secondary;
+                ClientMech.secondaryCd = secondaryCd;
             });
         });
 
@@ -160,6 +170,12 @@ public class BrassheartClient implements ClientModInitializer {
         }
         if (pressed(client, KEY_SHIELD, 3)) {
             sendAction(ModNetworking.ACT_SHIELD);
+        }
+        if (pressed(client, KEY_SECONDARY_SWITCH, 4)) {
+            sendAction(ModNetworking.ACT_SECONDARY_SWITCH);
+        }
+        if (pressed(client, KEY_SECONDARY_FIRE, 5)) {
+            sendAction(ModNetworking.ACT_SECONDARY_FIRE);
         }
         boolean held = KEY_PULSE.isPressed() && client.currentScreen == null;
         if (held && !pulseHeld) {

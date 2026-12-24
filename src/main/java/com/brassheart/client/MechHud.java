@@ -13,6 +13,8 @@ import net.minecraft.text.Text;
  *  v0.2：三条资源条（气压 / 温度 / 耐久）+ 状态行 + 升级标记 + 蓄力条。
  *  v0.5：顶部加「机甲型号」标题行（初代 / 蓝宝石型 / 重装型 / 完全体）+ 右上角「G 下机甲」提示；
  *        底部进度条加文字标签（蓄力 / 脉冲冷却 / 护盾）。
+ *  v0.8：第三升级「高压冷凝器」徽标 + 型号后缀「· 冷凝型」；面板加一行副武器（追踪火箭 / 电磁网）
+ *        + 副武器冷却条；升级徽标最多三枚并排。
  */
 public final class MechHud {
     private MechHud() {
@@ -41,7 +43,8 @@ public final class MechHud {
         int y = 8;
         int w = 166;
         boolean hasUp = ClientMech.flags != 0;
-        int h = hasUp ? 90 : 78;
+        boolean hasCond = ClientMech.hasCondenser();
+        int h = hasUp ? (hasCond ? 102 : 90) : 78;
 
         ctx.fill(x - 4, y - 4, x + w + 4, y + h + 4, COL_BG);
         ctx.fill(x - 4, y - 4, x + w + 4, y - 3, COL_BORDER);
@@ -49,8 +52,11 @@ public final class MechHud {
         ctx.fill(x - 4, y - 3, x - 3, y + h + 3, COL_BORDER);
         ctx.fill(x + w + 3, y - 3, x + w + 4, y + h + 3, COL_BORDER);
 
-        // v0.5 标题行：机甲型号 + 退出提示
+        // v0.5 标题行：机甲型号 + 退出提示（v0.8：装了高压冷凝器追加「· 冷凝型」后缀）
         Text modelText = Text.translatable(modelKey());
+        if (hasCond) {
+            modelText = modelText.copy().append(Text.translatable("hud.brassheart.model.condenser_suffix"));
+        }
         ctx.drawTextWithShadow(tr, modelText, x, y, COL_TITLE);
         Text hint = Text.translatable("hud.brassheart.exit_hint");
         ctx.drawTextWithShadow(tr, hint, x + w - tr.getWidth(hint), y, COL_HINT);
@@ -84,10 +90,24 @@ public final class MechHud {
                 ux += tr.getWidth(Text.translatable("hud.brassheart.up_sapphire")) + 8;
             }
             if (ClientMech.hasArmor()) {
-                ctx.drawTextWithShadow(tr, Text.translatable("hud.brassheart.up_armor"), ux, uy, 0xFFE0B060);
+                Text armorText = Text.translatable("hud.brassheart.up_armor");
+                ctx.drawTextWithShadow(tr, armorText, ux, uy, 0xFFE0B060);
+                ux += tr.getWidth(armorText) + 6;
+            }
+            if (ClientMech.hasCondenser()) {
+                ctx.drawTextWithShadow(tr, Text.translatable("hud.brassheart.up_condenser"), ux, uy, 0xFF7FE8C8);
             }
         } else {
             ctx.drawTextWithShadow(tr, Text.translatable("hud.brassheart.no_upgrade"), x, uy, 0xFF7E7868);
+        }
+
+        // v0.8 副武器行：左「副武器 追踪火箭 / 电磁网」+ 右「C 发射 · X 切换」
+        if (hasCond) {
+            int sy2 = y + 82;
+            int secColor = ClientMech.hasNet() ? 0xFF7FE8FF : 0xFFFFA45A;
+            ctx.drawTextWithShadow(tr, Text.translatable(ClientMech.hasNet() ? "hud.brassheart.sec.net" : "hud.brassheart.sec.rocket"), x, sy2, secColor);
+            Text secHint = Text.translatable("hud.brassheart.secondary_hint");
+            ctx.drawTextWithShadow(tr, secHint, x + w - tr.getWidth(secHint), sy2, COL_HINT);
         }
 
         // 蓄力条 / 脉冲炮冷却 / 护盾条（v0.5 加左侧文字标签）
@@ -112,6 +132,11 @@ public final class MechHud {
             labelKey = "hud.brassheart.bar_shield";
             color = 0xFF5CE1FF;
             frac = Math.max(0f, 1f - Math.min(1f, ClientMech.shieldFrac));
+            raw = frac;
+        } else if (ClientMech.secondaryCd > 0f) {
+            labelKey = "hud.brassheart.bar_secondary_cd";
+            color = ClientMech.hasNet() ? 0xFF7FE8FF : 0xFFFFA45A;
+            frac = 1f - Math.min(1f, ClientMech.secondaryCd);
             raw = frac;
         }
         if (labelKey != null) {

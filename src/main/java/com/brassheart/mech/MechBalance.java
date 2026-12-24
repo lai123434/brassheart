@@ -104,6 +104,41 @@ public final class MechBalance {
     public static final int REPAIR_POINT_COPPER = 10;       // 维修工位：1 铜锭 = 10 维修点
     public static final int REPAIR_POINT_BRASS = 15;        // 维修工位：1 黄铜锭 = 15 维修点
 
+    // 高压冷凝器（v0.8 第三升级线）
+    public static final float CONDENSER_COOL_NATURAL_MULT = 1.6f;   // 自然散热 0.06 → 0.096/tick
+    public static final float CONDENSER_COOL_VENT_MULT = 1.35f;     // 泄压降温 1.25 → 1.6875/tick
+    public static final float CONDENSER_HEAT_GAIN_MULT = 0.75f;     // 开火/出拳产热 ×0.75
+
+    // 副武器：追踪火箭（v0.8，高压冷凝器解锁 + 锚定）
+    public static final float ROCKET_COST = 18f;
+    public static final float ROCKET_HEAT = 8f;
+    public static final int ROCKET_COOLDOWN = 60;           // 3 s
+    public static final float ROCKET_DAMAGE = 14f;          // 爆心伤害，边缘线性衰减到 40%
+    public static final double ROCKET_BLAST_RADIUS = 3.2;
+    public static final double ROCKET_KNOCKBACK = 0.85;
+    public static final double ROCKET_SPEED = 0.95;         // 格/tick
+    public static final double ROCKET_TURN_RATE = 0.22;     // 弧度/tick（约 12.6°/tick），追踪转向速度上限
+    public static final int ROCKET_MAX_TICKS = 140;         // 7 s 未命中自爆
+    public static final double ROCKET_TARGET_RANGE = 36.0;  // 索敌半径
+    public static final double ROCKET_HIT_RADIUS = 1.3;     // 近炸引信半径
+    public static final int ROCKET_FIRE_SECONDS = 4;
+
+    // 副武器：电磁网（v0.8）
+    public static final float NET_COST = 22f;
+    public static final float NET_HEAT = 10f;
+    public static final int NET_COOLDOWN = 80;              // 4 s
+    public static final double NET_RANGE = 18.0;
+    public static final double NET_RADIUS = 4.5;
+    public static final int NET_DURATION = 100;             // 5 s
+    public static final int NET_INTERVAL = 10;              // 每 0.5 s 放电一次
+    public static final float NET_DAMAGE = 3f;
+    public static final int NET_SLOW_TICKS = 30;            // 缓慢 III 1.5 s
+    public static final int NET_GLOW_TICKS = 60;            // 发光 3 s（高亮可见）
+
+    // 火 + 蒸汽联动（v0.8）
+    public static final float VENT_FIRE_BONUS_DAMAGE = 4f;  // 泄压蒸汽灼烧正在着火的敌人：3 → 7
+    public static final double VENT_FIRE_EXTINGUISH_RADIUS = 3.5; // 泄压顺带浇灭周围地面火焰
+
     // 耐久 / 维修 / 属性
     public static final float BACKSTAB_MULT = 1.5f;
     public static final float REPAIR_COPPER = 10f;

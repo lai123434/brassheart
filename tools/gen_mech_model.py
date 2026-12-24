@@ -219,7 +219,16 @@ TUBE_ARM = [
 ]
 TUBE_LEG = [
     (-0.75, 1.25, -3.25, 1.5, 2.75, 0.5, "gem", dict(glow="tube")),                                # 0 大腿前导管
+]# v0.8 高压冷凝器（up_condenser）：锅炉背后加挂一排散热栅 + 冰绿色冷凝发光槽 + 两侧冷凝回流管
+CONDENSER_BOILER = [
+    (-5.25, 9.5, 8.25, 10.5, 2.75, 1.25, "iron", dict(slats=("v", 9), trim="top", riv="tb")),     # 0 散热栅格
+    (-5.75, 9.25, 8.25, 11.5, 0.5, 1.75, "brass", dict(riv="tb")),                                 # 1 上压条
+    (-5.75, 12.0, 8.25, 11.5, 0.75, 1.75, "brass", dict(riv="tb")),                                # 2 下托架
+    (-5.0, 10.25, 9.5, 10.0, 0.75, 0.5, "dark", dict(glow="condense")),                            # 3 冷凝发光槽
+    (-6.25, 9.25, 8.0, 0.75, 3.5, 0.75, "copper", dict(streak="v")),                               # 4 左侧冷凝管
+    (5.5, 9.25, 8.0, 0.75, 3.5, 0.75, "copper", dict(streak="v")),                                 # 5 右侧冷凝管
 ]
+
 
 
 def mirror_boxes(boxes):
@@ -257,6 +266,8 @@ PARTS = [
     ("up_sapphire_left_arm", 5.0, 2.0, 0.0, mirror_boxes(snap_boxes(TUBE_ARM))),
     ("up_sapphire_right_leg", -1.9, 12.0, 0.0, snap_boxes(TUBE_LEG)),
     ("up_sapphire_left_leg", 1.9, 12.0, 0.0, mirror_boxes(snap_boxes(TUBE_LEG))),
+    # ---- 高压冷凝器（v0.8）
+    ("up_condenser_boiler", 0.0, 0.0, 0.0, snap_boxes(CONDENSER_BOILER)),
 ]
 
 
@@ -555,6 +566,16 @@ def paint_glow(gimg, x0, y0, rw, rh, face, glow, rng):
         out[..., 1] = np.clip(g, 0, 255)
         out[..., 2] = np.clip(b, 0, 255)
         out[..., 3] = 255
+    elif glow == "condense":
+        # v0.8 高压冷凝器：冰薄荷色冷凝芯线
+        core = np.exp(-(((ys - 0.5) / 0.34) ** 2))
+        r = 30 + 130 * core
+        g = 170 + 80 * core
+        b = 140 + 100 * core
+        out[..., 0] = np.clip(r, 0, 255)
+        out[..., 1] = np.clip(g, 0, 255)
+        out[..., 2] = np.clip(b, 0, 255)
+        out[..., 3] = 255
     elif glow == "lamp":
         core = np.exp(-(((xs - 0.5) / 0.3) ** 2 + ((ys - 0.5) / 0.3) ** 2))
         r = 40 + 180 * core
@@ -612,13 +633,17 @@ def build_textures():
     base = np.zeros((ATLAS, ATLAS, 4), dtype=np.uint8)
     glow = np.zeros((ATLAS, ATLAS, 4), dtype=np.uint8)
 
+    # v0.8：前 LEGACY_BOX_COUNT(=153) 个盒子沿用原 rng 流（像素与 v0.5~v0.7 完全一致），新增部件用独立 rng 流
+    LEGACY_BOX_COUNT = 153
+    rng2 = np.random.default_rng(20261225)
     for i in order:
         m = meta[i]
         pi, bi, box = all_items[i]
         x, y, z, w, h, d, mat, st = box
         rects = face_rects(m["u"], m["v"], m["tw"], m["th"], m["td"])
+        r = rng if i < LEGACY_BOX_COUNT else rng2
         for face, (fx, fy, rw, rh) in rects.items():
-            paint_face(base, glow, fx, fy, rw, rh, face, mat, st, rng)
+            paint_face(base, glow, fx, fy, rw, rh, face, mat, st, r)
         m["box"] = box
 
     os.makedirs(TEX_DIR, exist_ok=True)
@@ -851,6 +876,7 @@ def make_preview(meta, all_items, base, glow):
     base_ix = set(range(BASE_PART_COUNT))
     armor_ix = base_ix | part_indices("up_armor")
     sap_ix = base_ix | part_indices("up_sapphire")
+    cond_ix = base_ix | part_indices("up_condenser")
     full_ix = set(range(len(PARTS)))
 
     # 1) 初代本体四视图（v0.5 拳头加大后）
@@ -880,7 +906,8 @@ def make_preview(meta, all_items, base, glow):
         ("Lv.1  STANDARD", base_ix),
         ("Lv.2  + SAPPHIRE CONDUIT", sap_ix),
         ("Lv.2  + BRASS ARMOR", armor_ix),
-        ("Lv.3  FULL UPGRADE", full_ix),
+        ("Lv.3  + CONDENSER", cond_ix),
+        ("Lv.4  FULL UPGRADE", full_ix),
     ]
     S = 4.8
     crop = (-15.0, -11.5, 15.0, 27.5)

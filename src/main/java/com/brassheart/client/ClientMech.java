@@ -23,6 +23,8 @@ public final class ClientMech {
     public static float charge = -1f;   // -1 未蓄力；0..1 蓄力进度
     public static float pulseCd = 0f;   // 0..1 剩余冷却比例
     public static float shieldFrac = 0f; // v0.3：护盾已用时间比例（0..1），护盾条按真实剩余收缩
+    public static int secondary = 0;     // v0.8：当前副武器（0 追踪火箭 / 1 电磁网）
+    public static float secondaryCd = 0f; // v0.8：当前副武器剩余冷却比例 0..1
 
     public static boolean hasSapphire() {
         return (flags & ModNetworking.FLAG_SAPPHIRE) != 0;
@@ -30,6 +32,14 @@ public final class ClientMech {
 
     public static boolean hasArmor() {
         return (flags & ModNetworking.FLAG_ARMOR) != 0;
+    }
+
+    public static boolean hasCondenser() {
+        return (flags & ModNetworking.FLAG_CONDENSER) != 0;
+    }
+
+    public static boolean hasNet() {
+        return secondary == 1;
     }
 
     public static float maxPressure() {
@@ -53,5 +63,7 @@ public final class ClientMech {
         charge = -1f;
         pulseCd = 0f;
         shieldFrac = 0f;
+        secondary = 0;
+        secondaryCd = 0f;
     }
 }

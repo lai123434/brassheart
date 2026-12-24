@@ -514,7 +514,7 @@ ew07_*.png`。
 
 ### 15.6 本轮踩坑 / 备忘
 - **MC 重启后 PostMessage 按键发不进游戏**：GLFW 只在前台时收输入 → 新建 `...
-ew-chat-13\mcg.ps1`（ALT-tap 解锁 + BringWindowToTop + SetForegroundWindow，`-Restore` 还做 ShowWindow 9），输出 `setfg=True isfg=True` 才算好；**别用** `mc.ps1 -Action focus`（会把窗口缩成 100,60,1400×900）。
+ew-chat-13\mc\fg.ps1`（ALT-tap 解锁 + BringWindowToTop + SetForegroundWindow，`-Restore` 还做 ShowWindow 9），输出 `setfg=True isfg=True` 才算好；**别用** `mc.ps1 -Action focus`（会把窗口缩成 100,60,1400×900）。
 - **中文输入法吞 `/`**：聊天框里 `/` 被 IME 吃掉变成普通聊天 → 新建 `rcmd.ps1`：每条命令 `Set-Clipboard` → `seq k:T` 开聊天 → `mc.ps1 -Action keys -Arg '^v'` 粘贴 → ENTER（PostMessage 回车有效）。必须带前导 `/`。
 - 该存档 `gamerule sendCommandFeedback` 原为 false → `/gamerule sendCommandFeedback true` 才能看到 `[CHAT]` 的 `/data get` 输出。
 - `/item replace entity @s hotbar.N` 在外部输入搅动期间有"被复原"怪象 → 投料测试直接改 `weapon.mainhand` 最稳。
@@ -538,3 +538,81 @@ ew-chat-13\mcg.ps1`（ALT-tap 解锁 + BringWindowToTop + SetForegroundWindow�
 - 文档：README / CHANGELOG / GAMEPLAY / TECHNICAL / ROADMAP 全部更新；`docs/images/screenshots/13..22_v07_*.jpg` 十张实机图。
 - aka：预览 20（新物品与新方块）https://aka.doubaocdn.com/s/VWwwnqXjJN ；预览 21（发条机兵贴图）https://aka.doubaocdn.com/s/iX628UvdEJ ；实机 13 pUa4fuQpDq / 14 Zz3wtRyDRf / 15 HV0hHzOyYj / 16 510YAJ5Hwk / 17 xBH4TxRmyw / 18 TV266W2JvA / 19 JV7BBlcWbU / 20 JHQlQw9jDX / 21 aTUplOZoPU / 22 dlE4sq5yUg 。
 - 踩坑：推送时 `github.com` 被 DNS 解析到 `57.155.223.240`（Connection reset）→ 走 **gh-proxy** 推送：`git push https://gh-proxy.com/https://github.com/lai123434/brassheart.git main v0.7.0`（先 `git credential fill`（github.com）拿到凭据，再 `git credential approve` 登记给 gh-proxy.com；`.gitconfig` 里本来就有 `credential "https://gh-proxy.com" provider=generic`）。api.github.com 与 gh-proxy 下载均正常。
+
+---
+
+## 16. v0.8.0 — 高压冷凝器 + 副武器（追踪火箭 / 电磁网）+ 机兵三兵种 + 火 + 蒸汽联动（2026-12-24）
+
+> 主题：补上「消耗 → 产出 → 新能力」的第三升级线，把锚定形态从「一门霰弹炮」扩成「主炮 + 两门副武器」；机兵从单一怪拆出「远程 / 精英」两个兵种；给热量系统一个正向用法（火 + 蒸汽）。全部在 Fabric 1.20.1 / Yarn 1.20.1+build.10 / loader 0.16.x / fabric-api 0.92.13 下完成，无新依赖、无 Mixin、无新配方类型。
+
+### 16.1 高压冷凝器 `brassheart:condenser`（第三升级线，`Rarity.RARE`）
+- 物品：`ModItems.CONDENSER`（`UpgradeItem(..., "condenser")`，稀有度 RARE），`ModItemGroups` 收录，`UpgradeItem` tooltip 三分支（`tooltip.brassheart.condenser.1/2/3`）；配方 `condenser.json`：`RBR / GSG / RBR`（红石 / 黄铜锭 / 铜齿轮 / 蓝宝石）；贴图 `textures/item/condenser.png`（64×64，`gen_textures.py` 新增 `gen_condenser()`，预览 `22_brassheart_v0.8_高压冷凝器.png`）。
+- 效果（`up_condenser` flag）：自然散热 **×1.6**（`COOL_NATURAL 0.06 → 0.096/t`）；泄压降温 **×1.35**（`COOL_VENT 1.25 → 1.6875/t`）；**一切产热 ×0.75**（`MechManager.addHeat` 拆出 `addHeatRaw`，对外 `addHeat` / `addHeatPublic`，含左键霰弹、脉冲、护盾、举盾、副武器）；**解锁副武器**。
+- 机甲外观：新部件 `up_condenser_boiler`（锅炉背后冷凝散热栅 + 冰绿凝视图窗 `glow="condense"` + 上下压条 + 两侧托架 + 两条铜回流管）。`tools/gen_mech_model.py`：PARTS 17 → **18**、cuboid 153 → **159**、`MechModel.java` 299 行、`mech.png` / `mech_glow.png` 重新生成；前 153 盒沿用原随机流（老部件逐字节不变），新盒用 `default_rng(20261225)`；形态图鉴 `17_brassheart_v0.5_机甲形态图鉴.png` 扩成 5 形态（1488×252）。
+- 升级入口：`MechManager.tryApplyUpgrade` 加 `"condenser"` 分支 → `up_condenser = true` + `msg.brassheart.upgrade_condenser`（「升级完成【高压冷凝器】…」）。
+
+### 16.2 副武器系统 `com.brassheart.mech.SecondaryManager`（新文件，412 行）
+- 前提：`mech && up_condenser`（否则 `msg.brassheart.secondary_locked`）；发射还需 `MechManager.weaponsReady(p, d)`（**锚定** + 未过热 + 未泄压 + 未举盾；原 `checkWeaponsReady` 改名公开，未锚定提示 `msg.brassheart.need_anchor`）。切换（X）**不要求锚定**，机动形态可预先切。
+- 状态：玩家 NBT `secondary`（0 火箭 / 1 网，默认 0）、`rocket_cd`、`net_cd`。`MechManager.tickServer` 每 tick 扣两个 CD、服务器 `ticks == 0` 调 `SecondaryManager.clearAll()`；`onRespawn` 清两 CD、保留 `secondary`。全局 `ROCKETS` / `FIELDS` 两个 `ArrayList`（`tick(MinecraftServer)` → `tickRockets()` + `tickFields()`）。
+- **追踪火箭**（`ROCKET`）：`ROCKET_COST 18` / `ROCKET_HEAT 8`（冷凝器后 6）/ `ROCKET_COOLDOWN 60 t`；`fireRocket`：起点 = 眼位 + 视线×1.4 + (0,−0.15,0)，`findNearestMonster(w, start, 36, 0)`（`Monster && isAlive && !isSpectator && !已驯服`）→ `new Rocket(w, uuid, start, look×0.95, targetUuid)`；发射 FLAME×10 + CLOUD×14 + ELECTRIC_SPARK×8 + `FIREWORK_ROCKET_LAUNCH` + `BLAZE_SHOOT`；回执 `rocket_locked`（带目标显示名）/ `rocket_fire`。
+  每 tick（`tickRockets`）：目标仍存活且是 `Monster` 就继续追，否则**火箭周围 20 格内重锁**；按 `ROCKET_TURN_RATE 0.22 rad/t` 球面插值限速转向；`age > ROCKET_MAX_TICKS 140` 自爆；命中盒 `next ± ROCKET_HIT_RADIUS 1.3` 内有 `Monster` 或下一格方块有碰撞 → `explodeAt`：对 `ROCKET_BLAST_RADIUS 3.2` 内 `Monster` 伤害 `14 × (1 − 0.6·d/R)`（边缘 40%，`playerAttack` 归因）+ 击退 `0.85 × (1 − 0.45·d/R)`（含 0.38 上抛）+ `setOnFireFor(4)`；粒子 EXPLOSION_EMITTER + EXPLOSION×2 + FLAME×36 + LARGE_SMOKE×22 + CLOUD×26 + ELECTRIC_SPARK×16；音效 `GENERIC_EXPLODE`(1.5, 1.15) + `BLAZE_SHOOT`。**不调用 `createExplosion`，不炸方块、不伤玩家 / 宠物**。尾迹 SMOKE + FLAME 每 tick、ELECTRIC_SPARK 每 2 tick。
+- **电磁网**（`NET`）：`NET_COST 22` / `NET_HEAT 10`（后 7.5）/ `NET_COOLDOWN 80 t`；`fireNet`：`raycast(eye → eye + look×18, COLLIDER, NONE)` → 落点向下最多 8 格找第一个实心方块，中心 = 顶面 +1.02；扣气 / 设 CD / `addHeatPublic` → `new NetField(w, uuid, center)`；抛射轨迹 `ELECTRIC_SPARK` 每 0.6 格 + 落地 48 点展开环 + `CONDUIT_ACTIVATE` + `BEACON_POWER_SELECT`；回执 `net_fire`（`NET_DURATION/20` 秒）。
+  `tickFields`：外环 3 颗电火花绕环旋转（`age × 0.38`）；每 4 t 内部 4 颗随机跳动电弧；每 `NET_INTERVAL 10 t`：盒 `±4.5 / ±3.0` 内且**水平距离 ≤ 4.5** 的 `Monster`（排除已驯服）各 3 伤（`playerAttack`）+ `Slowness` 放大器 2 × 30 t + `Glowing` 60 t + ELECTRIC_SPARK×14 + END_ROD×2 + `CONDUIT_AMBIENT`；`age ≥ NET_DURATION 100` → 20 点 CLOUD 环 + `BEACON_DEACTIVATE` 并移除。
+- **HUD**：`hud.brassheart.sec.rocket`=「副武 追踪火箭」/ `hud.brassheart.sec.net`=「副武 电磁网」；`hud.brassheart.secondary_hint`=「C 发射 · X 切换」；`hud.brassheart.bar_secondary_cd`=「副武器」。
+- **键位**：`key.brassheart.secondary_switch`（默认 **X**）、`key.brassheart.secondary_fire`（默认 **C**）；`BrassheartClient.KEY_SECONDARY_SWITCH(KEY_X)` / `KEY_SECONDARY_FIRE(KEY_C)`，`keyDown` 4 → 6；`pressed(client, kb, idx)` 改为 `edge = isPressed()` 上升沿 + `wasPressed()` 队列双通道。
+
+### 16.3 发条机兵 · 三兵种（`ClockworkSoldierEntity implements RangedAttackMob`）
+- `TrackedData<Integer> VARIANT`（NBT `Variant`，默认 0）；`applyVariantStats(heal)` 统一改 `MAX_HEALTH / MOVEMENT_SPEED / ATTACK_DAMAGE / ARMOR / FOLLOW_RANGE / KNOCKBACK_RESISTANCE` 与 `experiencePoints`。`readCustomDataFromNbt` **先**设 Variant 属性再 `super`（否则 60 血队长被旧的 28 上限截断）；无 Health 键则补满。
+- 三型：
+
+| Variant | 名称 | 生命 / 攻 / 甲 | 速 / 跟随 / 经验 | 特征 |
+|---|---|---|---|---|
+| 0 | 发条机兵 | 28 / 5 / 4 | 0.25 / 28 / 8 | 同 v0.7；`SoldierMeleeGoal` |
+| 1 | 发条弩炮机兵 | 22 / 4 / 2 | 0.24 / 32 / 10 | `BallistaShootGoal extends ProjectileAttackGoal(this, 1.0, 45, 20F)`：45 t 一发 `ArrowEntity` `setDamage(4)` + `setCritical(true)` + 速度 1.6 / 散布 2.5；不抡锤；模型 ×0.94；贴图 `clockwork_ballista.png`；额外掉 1–2 蓝宝石碎片 |
+| 2 | 发条队长 | 60 / 8 / 8（击退抗性 0.5） | 0.27 / 32 / 20 | 近战命中 EXPLOSION 粒子 + 爆炸音；`getHurtSound` = `IRON_GOLEM_DAMAGE`；模型 ×1.3；贴图 `clockwork_captain.png`；额外必掉 2–4 铜齿轮 + 1 锅炉核心 + 60% 1 蓝宝石 |
+
+- 自然生成：仅 `SpawnReason.NATURAL / CHUNK_GENERATION` 且 NBT 无 `Variant` 时掷骰：`roll < 10` 队长、`roll < 35` 弩炮（即 **25% 弩炮 / 10% 队长**）；`/summon`（COMMAND）与带 `Variant` 的 NBT 不掷骰 → 默认基础型，`/summon brassheart:clockwork_soldier ~ ~ ~ {Variant:1|2}` 指定。**踩坑**：Yarn 1.20.1 没有 `SpawnReason.REINFORCEMENTS`（编译报错），删掉该条件。
+- 渲染：`ClockworkSoldierRenderer` 按 `getVariant()` 换贴图 + `scale()` = `renderScale()`（1.0 / 0.94 / 1.3）；`tools/gen_mob_variants.py`（新）由 `clockwork_soldier.png` 派生两张 128×128：把暖色带（H 12°–62°）整体旋到 195°（青蓝青铜）/ −8°（赤铜绯红），保留青色宝石；预览 `23_brassheart_v0.8_机兵变体贴图.png`（992×370）。
+- `getName()` 返回本地化变体名：`entity.brassheart.clockwork_soldier.ballista`=「发条弩炮机兵」、`.captain`=「发条队长」。
+- `dropLoot` 追加变体掉落（基础 loot table 不动：铜齿轮 1–2 必掉 / 锅炉核心 50% / 蓝宝石碎片 1–2 40%）。
+
+### 16.4 火 + 蒸汽联动（`MechManager.startVent`）
+- 开泄压阀新增门槛 **`heat ≥ 5`**，否则提示「锅炉温度正常，无需泄压」。
+- 爆发循环内：`burning = le.isOnFire()`；`burstDmg = VENT_BURST_DAMAGE(3) + (burning ? VENT_FIRE_BONUS_DAMAGE(4) : 0)` → 7 伤；`burning` 者 `extinguish()` + 大团 CLOUD / LARGE_SMOKE + `ENTITY_GENERIC_EXTINGUISH_FIRE`。
+- 随后扫 `base ± (4, 1..2, 4)`：`AbstractFireBlock` 且平方距离 ≤ `VENT_FIRE_EXTINGUISH_RADIUS²(3.5²)` → `AIR` + CLOUD×3 + 计数。
+- 任一发生 → `msg.brassheart.vent_steam_fire`（「火 + 蒸汽！蒸汽爆发灼伤着火目标并浇灭地面火焰（%s 处）」）。
+
+### 16.5 HUD / 网络 / 文案 / 其它
+- `MechHud`：`hasCondenser` 时面板高 90 → **102**；徽标三枚（`hud.brassheart.up_condenser`=「◆冷凝器」）；标题后缀 `hud.brassheart.model.condenser_suffix`=「 · 冷凝型」；副武行 y+82（青色 / 橙色高亮 + `secondary_hint`）；底部条加 `bar_secondary_cd`（优先级 蓄力 > 脉冲 > 护盾 > 副武器，冷却比例 = `secondaryCd`）。
+- `ModNetworking`：`ACT_SECONDARY_SWITCH = 9`、`ACT_SECONDARY_FIRE = 10`、`FLAG_CONDENSER = 4`；sync 末尾追加 `int secondary` + `float secondaryCd`；`ClientMech` 新增 `secondary / secondaryCd / hasCondenser() / hasNet()`。
+- `MechManager.handleAction` 接 9 / 10；`MechFeatureRenderer.copyTransform` 的 `upCondenserBoiler` 传 `condenser` 布尔；`sendStarterGuide` 追加 `msg.brassheart.guide.6`（三兵种 + 冷凝器提示）。
+- 文案：`zh_cn` / `en_us` 各 **152** 键（+23）；`item.brassheart.condenser`=「高压冷凝器」、`tooltip.brassheart.condenser.1/2/3`、`msg.brassheart.upgrade_condenser`、`msg.brassheart.need_anchor`、`msg.brassheart.secondary_locked`、`msg.brassheart.secondary_switched`、`msg.brassheart.sec_cd`、`msg.brassheart.rocket_fire`、`msg.brassheart.rocket_locked`、`msg.brassheart.net_fire`、`msg.brassheart.vent_steam_fire`、`msg.brassheart.vent_not_needed`、`hud.brassheart.*`、`key.brassheart.secondary_switch/fire`。
+- `gradle.properties`：`mod_version=0.8.0`；jar **145 条目**，`brassheart-0.8.0.jar` **557,474 B**，sha256 `eab6744ee9ea28fb5ca7fdae68086ef145dbfe79116019ad0ec3c27cd742960f`（= aka `https://aka.doubaocdn.com/s/7WH9aHsFMI`）。
+- 调试坑：实机期间为了查 C 键不触发，曾在 `BrassheartClient.pressed` / `MechManager.handleAction default` / `SecondaryManager.fire` 加 3 条 `[BH-DBG]` println（调试 jar 558,125 B，sha256 `6747F857…`）；定位后已全部撤销并重打**干净版**（= 上面的 7WH9aHsFMI）。
+
+### 16.6 Windows 实机验收（v0.8.0 调试 jar，存档「新的世界 (1)」，创造 · 天空石台 `x −48..−8 / y 125 / z 404..464`，玩家 `wq`）
+- **冷凝器安装**：右键高压冷凝器 → 聊天「升级完成【高压冷凝器】：散热 +60%、泄压降温 +35%、产热 −25%；解锁副武器——X 切换（追踪火箭 / 电磁网），锚定后按 C 发射」；HUD 标题「Lv.3 完全体机甲 · 冷凝型」、三徽标「◆蓝宝石导管 ◆加厚装甲 ◆冷凝器」、副武行「副武 追踪火箭　C 发射 · X 切换」；机甲右臂冰绿冷凝槽可见（截图 23）。
+- **X 切换**：两向回执「副武器已切换：副武 电磁网」/「…追踪火箭」，HUD 副武行变色；**重登后 `secondary` 保留**（电磁网），`anchored` 复位 false（符合设计）。
+- **C 键**：PostMessage 合成按键打不进（聊天框能打 `Cc`，IME 吞；日志无 `[BH-DBG]`），把 `options.txt` 里 `key_key.brassheart.secondary_fire` 改绑 `h` 后立刻可发 → 证明 `pressed` + `fire()` 链路正常，**非模组缺陷**；默认键仍是 C。**options.txt 现存 `h`，下轮要改回 `c` 或删掉两行。**
+- **电磁网**：锚定 + sec=1，按 H → 气压 125 → **107**、温度 +7、底部出现「副武器」冷却条并回收、气压回充 107 → 115；地面蓝白电火花；3 只基础机兵被电到全身红框 + 缓慢（截图 24 / 25）；约 1 分钟后 `/kill @e[type=brassheart:clockwork_soldier]` 返回「未找到实体」→ **3 只全部电死**（28 HP × 3 < 30×3）。
+- **追踪火箭**：19:10:09 日志 `fire() mech=true cond=true anchored=true sec=0 p=125.0 netcd=0 rocketcd=0` → 回执「追踪火箭已锁定：发条弩炮机兵」→ 天空火焰尾迹出膛（截图 26）→ 命中近炸烟团（截图 27）→ 弩炮机兵着火焚烧（截图 28）；HUD 气压 125 → **111**、温度 5/100、冷却条出现并回收、温度 5 → 2 → 0、气压回充 124/125。
+- **三兵种**：`/summon brassheart:clockwork_soldier X 126 Z {Variant:2|1|0,NoAI:1b}` 聊天回显「召唤了新的发条队长 / 发条弩炮机兵 / 发条机兵」→ `getName()` 本地化 OK；贴图（赤红 / 青蓝 / 黄铜）与体型（队长 ×1.3）同框可辨（截图 26–28）。
+- **火 + 蒸汽**：`/setblock … fire` ×3 + 火中召唤 2 只 NoAI 基础机兵 → 两只着火焚烧（截图 29）；但 **Z 触发瞬间未拍到**：温度 0 时按 Z 提示「锅炉温度正常，无需泄压」，升到 4 仍 < 5；随后连点左键霰弹升温时又被外部输入打断（见 16.7）。**7 伤 / 蒸灭 / 灭火 / 文案的实机触发列为下轮第一补验项**（代码路径与常量已逐行核对：`VENT_BURST_DAMAGE 3 + VENT_FIRE_BONUS_DAMAGE 4`、`VENT_FIRE_EXTINGUISH_RADIUS 3.5`、`heat < 5f` 门槛）。
+- **未实机验证**：弩炮机兵真实射箭（`BallistaShootGoal` → `attack()`，本轮用 NoAI 当靶子）、队长近战 8 伤 / 击退抗性 0.5、变体掉落、自然生成 25% / 10% 权重。
+- **顺带发现**：① 锚定后左键霰弹由 `AttackBlockCallback` / `AttackEntityCallback` 触发 → 准星必须命中方块或实体，**对天空点击不开火**（首次 1.6 s 长按零升温即因此；`/tp @s ~ ~ ~ 0 35` 低头后立刻成功，截图 32 大团蒸汽 + 火星，温度 4/100、气压 124/125）；② 机兵「消失」不是 despawn：`/data get entity` 查得坐标飘到 (−41.27, 126, 428.5)，是 `WanderAroundFarGoal(0.85)` 游荡出视野，源码无任何 despawn / discard。
+
+### 16.7 本轮踩坑 / 备忘
+- **外部 / 人工输入**：19:04:34–19:05:03 连续 25 次「进入机甲形态」，19:06 截图角色在高空非机甲飞行；19:16:58–19:17:27 12 团烟雾弹云（(−19.4,126.4,437.0)…(−24.6,126.4,422.1)）、3 次进入机甲、两条 `/tp wq→(−41.93,126,421.96)/(−41.93,126,422.77)`。判断为**用户本人正在同一台电脑上玩**（或另一条串流输入），与 v0.7 时一致；发现后**立即停止所有自动化输入**，未再向游戏发任何按键 / 命令。
+- 合成按键（PostMessage / WM_CHAR）在本实例会被 GLFW / IME 吞掉 `C`（小写）等字符；`pressed()` 改双通道后真实键盘无问题，合成按键需把键位临时改绑到 H 之类可用键。
+- 实机环境当前状态：`mods` 里是**调试版** `Brassheart-0.8.0-fabric-1.20.1.jar`（558,125 B，含 3 条 `[BH-DBG]`）；`options.txt` 有 7 行 brassheart 键位，其中 `secondary_fire` 是 `key.keyboard.h`；正式版 jar 是 aka `7WH9aHsFMI`，**下次重启游戏前用 `v080\launch_v08.ps1`（默认就是 7WH9aHsFMI）替换即可，顺带把 h 改回 c**。
+- `gradle build --offline -q`（`JAVA_HOME=/home/user/tools/jdk17`，`gradle 8.14.3`）产出干净 jar；Windows 只做文件同步，不在 Windows 上构建。
+
+### 16.8 v0.9 候选
+1. **火 + 蒸汽实机补验**（先 `/setblock` 火 + 火中召唤机兵 + 把温度打到 ≥ 5 再按 Z，或临时把门槛调到 3 测一轮后还原）。
+2. **锚定左键兜底**：客户端 tick 里补「锚定 + `attackKey` 上升沿 + `hitResult == null`」→ 直接发 `ACT_SHOOT`，不再依赖原版攻击回调（解决对天空 / 超距点不动）。
+3. **袭击联动**：`Raid` 波次里混入发条机兵 / 弩炮机兵 / 队长（`Raider` 接入或监听 raid spawn），掉更多锅炉核心。
+4. **弩炮机兵 / 队长实机战斗验证** + 兵种自然生成概率统计（`/execute if entity` 或长时间刷怪采样）。
+5. **轨道滑行五态状态机**（评审遗留 ⑧）。
+6. 副武器手感：火箭对空直飞 7 s 自爆略长（可考虑 4 s / 命中附近方块提前引信）；电磁网对 4.5 格外的怪无提示；给副武器加独立音效差异。
+7. 材质包：四叶草替代（三叶草 / 矮草变体）、工具 / 方块概念图并入可选包。
+8. 键位自检：进入世界时若 `secondary_fire` / `secondary_switch` 与原版快捷栏保存 / 读取冲突，聊天栏提示一次。

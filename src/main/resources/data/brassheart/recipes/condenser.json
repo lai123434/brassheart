@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RBR",
+    "GSG",
+    "RBR"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "B": {
+      "item": "brassheart:brass_ingot"
+    },
+    "G": {
+      "item": "brassheart:gear"
+    },
+    "S": {
+      "item": "brassheart:sapphire"
+    }
+  },
+  "result": {
+    "item": "brassheart:condenser",
+    "count": 1
+  }
+}

@@ -1519,6 +1519,101 @@ def gen_repair_station_block():
 
 
 
+# ------------------------------------------------------------------ v0.8 物品：高压冷凝器 64x64
+def gen_condenser():
+    """高压冷凝器：铜壳冷凝罐 + 黄铜箍 + 冰薄荷色冷凝格栅视窗 + 顶部阀轮 + 左侧盘管 + 右侧冰霜散热片。"""
+    c = Canvas(64, 64)
+    rnd = random.Random(808)
+    # 左侧铜盘管（竖向蛇形）
+    for i, cy in enumerate((20, 27, 34, 41, 48)):
+        for x in range(8, 19):
+            c.set(x, cy, COPPER_L if i == 0 else COPPER_M)
+            c.set(x, cy + 1, COPPER_D)
+        if i < 4:
+            for y in range(cy, cy + 8):
+                c.set(8 if i % 2 == 0 else 17, y, COPPER_M)
+                c.set(7 if i % 2 == 0 else 18, y, COPPER_D)
+    # 右侧散热片（冰蓝铜片）
+    for k in range(6):
+        y0 = 18 + k * 6
+        for y in range(y0, y0 + 3):
+            for x in range(46, 58):
+                t = 1 - (x - 46) / 12.0
+                c.set(x, y, (int(90 + 90 * t), int(206 + 30 * t), int(200 + 40 * t)))
+        for x in range(46, 58):
+            c.set(x, y0 + 3, (30, 64, 70))
+    for y in range(16, 54):
+        c.set(57, y, shade(BRASS_D, rnd.randint(-4, 4)))
+        c.set(58, y, shade(BRASS_D, rnd.randint(-4, 4)))
+    # 主体铜壳圆柱 x 17..45, y 13..55
+    for y in range(13, 56):
+        for x in range(17, 46):
+            dx = (x - 31.0) / 14.0
+            lv = max(0.0, math.cos(dx * math.pi * 0.5))
+            col = shade(COPPER_M, int(-58 + lv * 72) + rnd.randint(-4, 4))
+            if x in (17, 45) or y in (13, 55):
+                col = shade(COPPER_D, rnd.randint(-3, 3))
+            c.set(x, y, col)
+    # 高光竖条
+    for y in range(17, 52):
+        c.set(22, y, shade(COPPER_L, 26 + rnd.randint(-6, 6)))
+        c.set(23, y, shade(COPPER_L, 10 + rnd.randint(-6, 6)))
+    # 黄铜箍 ×2
+    for y0 in (18, 46):
+        for y in range(y0, y0 + 4):
+            for x in range(15, 48):
+                if x in (15, 47):
+                    c.set(x, y, BRASS_D)
+                else:
+                    lv = 1 - abs(x - 31) / 17.0
+                    c.set(x, y, shade(BRASS_M, int(-26 + lv * 64) + rnd.randint(-3, 3)))
+        for x in range(17, 46, 7):
+            c.set(x, y0 + 2, BRASS_H)
+    # 中央冷凝视窗（冰薄荷色格栅）
+    for y in range(25, 45):
+        for x in range(21, 42):
+            if x in (21, 41) or y in (25, 44):
+                c.set(x, y, shade(BRASS_D, rnd.randint(-3, 3)))
+    for y in range(27, 43):
+        for x in range(23, 40):
+            if x in (26, 30, 34, 38):
+                c.set(x, y, (24, 42, 46))
+            else:
+                t = 1 - abs(x - 31.5) / 9.0
+                core = 1 - abs(y - 34.5) / 9.0
+                k = max(0.0, min(1.0, 0.55 * t + 0.45 * core))
+                c.set(x, y, (int(34 + 150 * k), int(172 + 76 * k), int(158 + 88 * k)))
+    # 视窗四角铆钉
+    for (bx, by) in ((23, 27), (38, 27), (23, 41), (38, 41)):
+        c.set(bx, by, BRASS_H)
+    # 顶部阀轮（黄铜手轮）
+    for y in range(4, 13):
+        for x in range(24, 39):
+            d = math.hypot((x - 31) / 7.0, (y - 8) / 4.2)
+            if d <= 1.0:
+                if d > 0.62:
+                    c.set(x, y, shade(BRASS_M, int(-10 + 34 * (1 - d)) + rnd.randint(-4, 4)))
+                elif d < 0.3:
+                    c.set(x, y, BRASS_H)
+                else:
+                    c.set(x, y, (34, 30, 28))
+    for y in range(12, 15):
+        for x in range(27, 36):
+            c.set(x, y, BRASS_D if x in (27, 35) else BRASS_M)
+    # 底部放水阀
+    for y in range(55, 60):
+        for x in range(27, 36):
+            if x in (27, 35) or y == 59:
+                c.set(x, y, BRASS_D)
+            else:
+                c.set(x, y, shade(BRASS_M, rnd.randint(-5, 5)))
+    c.set(31, 60, (150, 240, 230))
+    c.set(32, 61, (90, 200, 200))
+    # 外轮廓描边
+    c.outline(OUT)
+    return c
+
+
 def main():
     tex = os.path.join(ASSETS, "textures")
     img_dir = os.path.join(tex, "item")
@@ -1617,6 +1712,13 @@ def main():
     for i, im in enumerate([boiler_core, shard, tank_b, feeder_b, repair_b]):
         s7.alpha_composite(Image.fromarray(im.a, "RGBA").resize((192, 192), Image.NEAREST), (8 + i * 192, 8))
     s7.convert("RGB").save(os.path.join(PREVIEW_DIR, "20_brassheart_v0.7_新物品与新方块.png"))
+    # ---------- v0.8：高压冷凝器 ----------
+    cond = gen_condenser()
+    cond.save(os.path.join(img_dir, "condenser.png"))
+    s8 = Image.new("RGBA", (256 + 64 + 24, 256 + 16), (22, 26, 34, 255))
+    s8.alpha_composite(Image.fromarray(cond.a, "RGBA").resize((256, 256), Image.NEAREST), (8, 8))
+    s8.alpha_composite(Image.fromarray(cond.a, "RGBA"), (256 + 16, 8))
+    s8.convert("RGB").save(os.path.join(PREVIEW_DIR, "22_brassheart_v0.8_高压冷凝器.png"))
     print("textures written to", tex)
 
 

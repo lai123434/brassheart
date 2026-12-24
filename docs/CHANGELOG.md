@@ -4,6 +4,45 @@
 
 ---
 
+## v0.8.0 — 2026-12-24 · 高压冷凝器 + 副武器（追踪火箭 / 电磁网）+ 机兵三兵种 + 火 + 蒸汽联动
+
+**第三升级线 · 高压冷凝器 `brassheart:condenser`（稀有）**
+- 配方 `RBR / GSG / RBR`（R 红石、B 黄铜锭、G 铜齿轮、S 蓝宝石），64×64 物品贴图（`tools/gen_textures.py` 新增 `gen_condenser()`）。
+- 效果：`up_condenser` 标记；**自然散热 ×1.6**（0.06 → 0.096/tick）、**泄压降温 ×1.35**（1.25 → 1.6875/tick）、**一切产热 ×0.75**（`MechManager.addHeat` 拆出 `addHeatRaw` / 对外 `addHeat`，含副武器）；**解锁副武器**。
+- 机甲新外观部件 `up_condenser_boiler`：锅炉背后冷凝散热栅 + 冰绿凝视图窗（发光层 `glow="condense"`）+ 压条 / 托架 / 两条铜回流管。`tools/gen_mech_model.py` 确定性生成：PARTS 17 → 18、cuboid 153 → **159**、`MechModel.java` 299 行、`mech.png` / `mech_glow.png` 重新生成（前 153 盒沿用原随机流，老部件逐字节不变；新盒用独立 `default_rng(20261225)`）；形态图鉴 `17_brassheart_v0.5_机甲形态图鉴.png` 扩为 5 形态。
+
+**副武器系统 `com.brassheart.mech.SecondaryManager`（需 已装冷凝器 + 锚定 + `weaponsReady`）**
+- **追踪火箭**（`secondary = 0`，默认）：**X** 切换、**C** 发射；`ROCKET_COST 18` 气压 / `ROCKET_HEAT 8`（冷凝器后 6）/ `ROCKET_COOLDOWN 60` t；`ROCKET_DAMAGE 14`（爆心，`ROCKET_BLAST_RADIUS 3.2` 线性衰减到 40%）、`ROCKET_KNOCKBACK 0.85`、`ROCKET_SPEED 0.95` 格/t、`ROCKET_TURN_RATE 0.22` rad/t、`ROCKET_MAX_TICKS 140`（7 s 自爆）、`ROCKET_TARGET_RANGE 36`、`ROCKET_HIT_RADIUS 1.3`、点燃 `ROCKET_FIRE_SECONDS 4`；`List<Rocket>` 每 tick 推进，**锁定 36 格内最近的 `Monster`**（目标失效后 20 格内重锁）并限速转向追踪；命中 / 近炸 / 撞方块爆炸**只伤 `Monster`**（`playerAttack` 归因）、**不炸方块**；尾迹 SMOKE + FLAME + ELECTRIC_SPARK。
+- **电磁网**（`secondary = 1`）：`NET_COST 22` / `NET_HEAT 10`（后 7.5）/ `NET_COOLDOWN 80` t；`NET_RANGE 18`、`NET_RADIUS 4.5`、`NET_DURATION 100` t、`NET_INTERVAL 10` t、`NET_DAMAGE 3`、缓慢 III 30 t（放大器 2）、高亮 Glowing 60 t；射线找落点后再向下 8 格找地面；每 10 t 对网内 `Monster` 伤害 + 缓慢 + 发光，外环电火花 + 每 4 t 内部电弧，到期 CLOUD + BEACON_DEACTIVATE。
+- `clearAll()` 在服务器 `ticks == 0` 时清残留；玩家 NBT 新增 `secondary` / `rocket_cd` / `net_cd`，重生清两个冷却、保留 `secondary`（`up_condenser` 同其它升级一样跨会话保留）。
+- 提示文案：`msg.brassheart.secondary_locked` / `secondary_switched` / `sec_cd` / `rocket_locked` / `rocket_fire` / `net_fire`。
+
+**发条机兵 · 三兵种（`ClockworkSoldierEntity implements RangedAttackMob`）**
+- `TrackedData<Integer> VARIANT`（NBT `Variant`）：**0 发条机兵**（28 HP / 攻 5 / 甲 4 / 速 0.25 / 经验 8，同 v0.7）；**1 发条弩炮机兵**（22 HP / 攻 4 / 甲 2 / 速 0.24 / 经验 10 / 跟随 32 → `ProjectileAttackGoal(1.0, 45, 20F)` 45 t 一发 `ArrowEntity` 4 伤害必暴击 + 蒸汽尾迹，额外掉 1–2 蓝宝石碎片）；**2 发条队长**（60 HP / 攻 8 / 甲 8 / 速 0.27 / 跟随 32 / 击退抗性 0.5 / 经验 20 / 模型 ×1.3，额外必掉 2–4 铜齿轮 + 1 锅炉核心 + 60% 1 蓝宝石，近战命中额外 EXPLOSION 粒子 + 爆炸音）。
+- `SoldierMeleeGoal extends MeleeAttackGoal`（排除弩炮）；`BallistaShootGoal extends ProjectileAttackGoal`（仅弩炮）；自然生成（NATURAL / CHUNK_GENERATION 且 NBT 无 Variant）25% 弩炮、10% 队长；`/summon brassheart:clockwork_soldier ~ ~ ~ {Variant:1}` 可指定；`readCustomDataFromNbt` 先设 Variant 属性再 `super`（否则 60 血队长会被 28 上限截断）。
+- `getName()` 本地化变体名（发条机兵 / 发条弩炮机兵 / 发条队长）；`renderScale()` 1.0 / 0.94 / 1.3；`ClockworkSoldierRenderer` 按 Variant 换贴图（`clockwork_ballista.png` 青蓝青铜、`clockwork_captain.png` 赤铜绯红，`tools/gen_mob_variants.py` 由原贴图 HSV 换色派生）+ `scale()`。
+
+**火 + 蒸汽联动（`MechManager.startVent`）**
+- 泄压爆发时：`le.isOnFire()` 的敌人伤害 3 → **7**（`VENT_FIRE_BONUS_DAMAGE 4`）→ `extinguish()` + 大团 CLOUD / LARGE_SMOKE + 灭火音；玩家周围 `VENT_FIRE_EXTINGUISH_RADIUS 3.5` 内 `AbstractFireBlock` 全部换成空气并出汽；任一发生提示 `msg.brassheart.vent_steam_fire`（带浇灭处数）。
+
+**HUD / 网络 / 其它**
+- HUD：有冷凝器时面板高 90 → 102；升级徽标三枚（`◆蓝宝石导管` / `◆加厚装甲` / `◆冷凝器`）；标题后缀 ` · 冷凝型`；副武器行 y+82「副武 追踪火箭 / 副武 电磁网」+「C 发射 · X 切换」；底部条加副武器冷却条（优先级 蓄力 > 脉冲 > 护盾 > 副武器，标签「副武器」）。
+- 协议：`ACT_SECONDARY_SWITCH = 9`、`ACT_SECONDARY_FIRE = 10`、`FLAG_CONDENSER = 4`；sync 末尾追加 `int secondary` + `float secondaryCd`。`ClientMech` 新增 `secondary / secondaryCd / hasCondenser() / hasNet()`。
+- 客户端：新键位 `KEY_SECONDARY_SWITCH`（X）、`KEY_SECONDARY_FIRE`（C）；`keyDown` 4 → 6；`pressed()` 兼容 `isPressed()` 上升沿 + `wasPressed()` 队列。
+- `weaponsReady` 由 `checkWeaponsReady` 改名公开；`handleAction` 接 9 / 10；`tickServer` 起始清残留、扣 `rocket_cd / net_cd`；`tryApplyUpgrade` 加 `"condenser"` 分支；`sendStarterGuide` 追加 `msg.brassheart.guide.6`；`ModItems.CONDENSER` + `UpgradeItem` tooltip 三分支；`ModItemGroups` 收录。`zh_cn` / `en_us` 各 **152** 键；`gradle.properties mod_version=0.8.0`。
+- 产物：`brassheart-0.8.0.jar` **557,474 B**，sha256 `eab6744ee9ea28fb5ca7fdae68086ef145dbfe79116019ad0ec3c27cd742960f`，145 条目。
+
+**实机验收（Windows · Minecraft 1.20.1 Fabric · v0.8.0，存档 `新的世界 (1)`，创造 · 空中石台 `x -48..-8 / y125 / z 404..464`）**
+- 冷凝器：右键安装 → 标题「Lv.3 完全体机甲 · 冷凝型」+ 三徽标 + 副武行 + 机甲右臂冰绿冷凝槽；提示「【高压冷凝器】/ 升级完成【高压冷凝器】…」。
+- X 切换：两向回执正常；重登后 `secondary` 保留（电磁网），`anchored` 重登为 false。
+- 电磁网：发射 气压 125 → **107**（−18）、温度 7/100、底部出现「副武器」冷却条并回收；地面蓝白电火花；3 只机兵中招全身红色高亮 + 缓慢；`/kill @e[type=brassheart:clockwork_soldier]` 1 分钟后返回「未找到实体」→ **3 只全部电死**（验证伤害与击杀）；气压回充 107 → 115。
+- 追踪火箭：按 H（options 里改绑的发射键）→ 日志 `fire() mech=true cond=true anchored=true sec=0` → 提示「追踪火箭已锁定：发条弩炮机兵」→ 天空火焰尾迹出膛（截图）→ 命中近炸烟团（截图）→ 弩炮机兵着火焚烧（截图）；气压 125 → 111、温度 5/100、冷却条出现并回收至满。
+- 三兵种：`/summon ... {Variant:2}` / `{Variant:1}` / `{Variant:0}` 分别显示名称「发条队长 / 发条弩炮机兵 / 发条机兵」；贴图（赤红 / 青蓝 / 黄铜）与体型（队长 ×1.3）在游戏内肉眼可辨（截图 26–28）。
+- 火 + 蒸汽：`/setblock ... fire` ×3 + 火中召唤 NoAI 机兵 → 两只机兵着火焚烧（截图 29）；Z 在温度 0 / 4 时提示「锅炉温度正常，无需泄压」（阈值 `heat ≥ 5`）；**联动触发瞬间（7 伤 / 蒸灭 / 灭火 / 文案）本轮未能在实机拍到**——升温到 5 以上再按 Z 的间隙里测试被外部输入打断（见 ROADMAP §16.6 / §16.7），代码路径与常量已核对，下轮补验。
+- 未实机验证：弩炮机兵真实射箭（ProjectileAttackGoal → `attack()`）、队长近战数值（8 伤 / 击退抗性 0.5）、自然生成的 25% / 10% 兵种概率。
+
+---
+
 ## v0.7.0 — 2026-12-24 · 发条机兵 + 后勤三件套（储气罐 / 添煤器 / 维修工位）+ 优化修复
 
 **新机械怪 · 发条机兵 `brassheart:clockwork_soldier`**
@@ -179,9 +218,10 @@
 
 ---
 
-## 后续计划（v0.7+）
+## 后续计划（v0.9+）
 
-- 附属方块：储气罐 / 自动添煤器 / 维修工位。
-- 专属机械怪与掉落：铜齿轮、锅炉核心、蓝宝石碎片（给蓝宝石一个生存获取途径），与袭击联动。
-- 轨道滑行五态状态机；第三种升级 / 副武器。
+- 袭击联动：波次里混入发条机兵 / 弩炮机兵 / 队长，掉落更多锅炉核心。
+- 轨道滑行五态状态机（评审遗留 ⑧）。
+- 锚定后左键对空 / 对无目标也能开火（不再依赖 AttackBlock / AttackEntity 回调）；副武器键位冲突自检（X/C 与原版快捷栏键）。
+- 实机补验：弩炮机兵射箭、队长近战、火 + 蒸汽联动触发瞬间、自然生成兵种概率。
 - 材质包：四叶草替代物、工具/方块概念图并入可选包。

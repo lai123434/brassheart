@@ -21,6 +21,7 @@ import net.minecraft.util.Identifier;
  * v0.5：升级外观可见化 —— 逐部件渲染，按 ClientMech 的升级标记条件绘制：
  *       · 加厚黄铜装甲（up_armor）  → upArmor* 部件：护颈肩圈、胸甲外板、肩甲外板/外翼、护臂外甲、腿甲、裙甲
  *       · 蓝宝石导管（up_sapphire）→ upSapphire* 部件：背部两根发光导管、锅炉顶蓝晶、上臂/大腿导管、指节晶石
+ * v0.8：第三升级「高压冷凝器」—— upCondenserBoiler 部件：锅炉背后散热栅 + 冰绿豆发光冷凝槽 + 两侧冷凝回流管
  */
 public class MechFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
     public static final Identifier TEXTURE = new Identifier("brassheart", "textures/entity/mech.png");
@@ -62,6 +63,7 @@ public class MechFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEnt
         this.model.upSapphireLeftArm.copyTransform(base.leftArm);
         this.model.upSapphireRightLeg.copyTransform(base.rightLeg);
         this.model.upSapphireLeftLeg.copyTransform(base.leftLeg);
+        this.model.upCondenserBoiler.copyTransform(base.body);
 
         boolean anchored = entity.hasStatusEffect(ModEffects.ANCHORED);
         float yShift = 0f;
@@ -82,19 +84,20 @@ public class MechFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEnt
         boolean self = mc != null && entity == mc.player;
         boolean armor = self && ClientMech.hasArmor();
         boolean sapphire = self && ClientMech.hasSapphire();
+        boolean condenser = self && ClientMech.hasCondenser();
 
         matrices.push();
         matrices.translate(0.0D, yShift, 0.0D);
         VertexConsumer vc = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(TEXTURE));
-        this.renderParts(matrices, vc, light, armor, sapphire);
+        this.renderParts(matrices, vc, light, armor, sapphire, condenser);
         // v0.4 发光层：加色混合（EYES 管线），只画 mech_glow.png 里 alpha>0 的像素
         VertexConsumer vg = vertexConsumers.getBuffer(RenderLayer.getEyes(GLOW));
-        this.renderParts(matrices, vg, light, armor, sapphire);
+        this.renderParts(matrices, vg, light, armor, sapphire, condenser);
         matrices.pop();
     }
 
     /** v0.5：逐部件渲染（初代本体 7 件 + 按升级状态追加的 10 件） */
-    private void renderParts(MatrixStack matrices, VertexConsumer vc, int light, boolean armor, boolean sapphire) {
+    private void renderParts(MatrixStack matrices, VertexConsumer vc, int light, boolean armor, boolean sapphire, boolean condenser) {
         final int overlay = OverlayTexture.DEFAULT_UV;
         this.model.head.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
         this.model.body.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
@@ -116,6 +119,9 @@ public class MechFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEnt
             this.model.upSapphireLeftArm.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
             this.model.upSapphireRightLeg.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
             this.model.upSapphireLeftLeg.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
+        }
+        if (condenser) {
+            this.model.upCondenserBoiler.render(matrices, vc, light, overlay, 1f, 1f, 1f, 1f);
         }
     }
 }

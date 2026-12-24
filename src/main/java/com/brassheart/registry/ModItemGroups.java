@@ -29,6 +29,7 @@ public final class ModItemGroups {
                     entries.add(ModItems.MECH_CORE);
                     entries.add(ModItems.SAPPHIRE_CONDUIT);
                     entries.add(ModItems.BRASS_PLATING);
+                    entries.add(ModItems.CONDENSER);
                     entries.add(ModItems.BRASS_INGOT);
                     entries.add(ModItems.GEAR);
                     entries.add(ModItems.SAPPHIRE);

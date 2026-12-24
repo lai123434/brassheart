@@ -47,6 +47,10 @@ public final class ModItems {
     public static final Item BRASS_PLATING = register("brass_plating",
             new UpgradeItem(new Item.Settings().maxCount(1).rarity(net.minecraft.util.Rarity.RARE), "armor"));
 
+    /** v0.8 第三升级：高压冷凝器 —— 散热 +60% / 泄压 +35% / 产热 -25%，并解锁副武器火控（追踪火箭、电磁网） */
+    public static final Item CONDENSER = register("condenser",
+            new UpgradeItem(new Item.Settings().maxCount(1).rarity(net.minecraft.util.Rarity.RARE), "condenser"));
+
     /** v0.3 烟雾弹：右键在 12 格内落点放一团 8 秒烟雾（NBT 计时），烟内怪物失明 + 缓慢 II，烟里引爆蒸汽雷增伤 */
     public static final Item SMOKE_BOMB = register("smoke_bomb",
             new com.brassheart.trap.SmokeBombItem(new Item.Settings().maxCount(16)));
@@ -134,7 +138,14 @@ public final class ModItems {
 
         @Override
         public void appendTooltip(ItemStack stack, @Nullable World world, List<Text> tooltip, TooltipContext context) {
-            String key = "sapphire".equals(kind) ? "tooltip.brassheart.sapphire_conduit" : "tooltip.brassheart.brass_plating";
+            String key;
+            if ("sapphire".equals(kind)) {
+                key = "tooltip.brassheart.sapphire_conduit";
+            } else if ("armor".equals(kind)) {
+                key = "tooltip.brassheart.brass_plating";
+            } else {
+                key = "tooltip.brassheart.condenser";
+            }
             tooltip.add(Text.translatable(key + ".1").formatted(Formatting.GRAY));
             tooltip.add(Text.translatable(key + ".2").formatted(Formatting.GOLD));
             tooltip.add(Text.translatable(key + ".3").formatted(Formatting.DARK_GRAY));
